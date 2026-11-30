@@ -93,7 +93,7 @@ class UserController extends Controller
             "orderItems"
         ])
             ->where('product_id', $product_id)
-            ->get();
+            ->firstOrFail();
 
         return Inertia::render(
             "BuyerPage/ProductDetails",
