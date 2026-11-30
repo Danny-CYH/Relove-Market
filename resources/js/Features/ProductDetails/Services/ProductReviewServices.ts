@@ -7,7 +7,7 @@ export const ProductReviewServices = {
     },
 
     addReview: (review) => {
-        return axios.post(route("make-review", review));
+        return axios.post(route("review.store"), review);
     },
 
     editReview: (review) => {
