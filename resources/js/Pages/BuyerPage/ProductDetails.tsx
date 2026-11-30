@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
     ShoppingCart,
     Star,
@@ -14,9 +14,10 @@ import {
 } from "lucide-react";
 import { router, usePage } from "@inertiajs/react";
 import axios from "axios";
+import { route } from "ziggy-js";
 import Swal from "sweetalert2";
 
-// Import your existing components
+// components
 import Navbar from "@/Components/Ui/Navbar";
 import Footer from "@/Components/Ui/Footer";
 import { MobileVariantsPanel } from "@/Components/BuyerPage/ProductDetails/MobileVariantsPanel";
@@ -32,6 +33,8 @@ import { QuantitySelector } from "@/Components/BuyerPage/ProductDetails/Quantity
 import { SaveWishlist } from "@/Components/HelperFunction/SaveWishlist";
 import { MediaThumbnail } from "@/Components/BuyerPage/ProductDetails/MediaThumbnail";
 import { GetSelectedVariant } from "@/Components/HelperFunction/GetSelectedVariant";
+
+import { User } from "@/eloquent-types/models";
 
 const Alert = ({ type, title, message }) => {
     const styles = {
@@ -114,7 +117,7 @@ export default function ProductDetails({ product_info }) {
     });
     const [recommendations, setRecommendations] = useState([]);
 
-    const { auth } = usePage().props;
+    const { auth } = usePage<{ auth: { user: User } }>().props;
 
     const product = product_info?.[0];
 
@@ -185,7 +188,7 @@ export default function ProductDetails({ product_info }) {
         if (!auth?.user) return [];
 
         const variantData = GetSelectedVariant({ selectedVariant, product });
-        
+
         return [
             {
                 user: { user_id: auth.user.user_id },
