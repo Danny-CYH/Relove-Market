@@ -9,6 +9,8 @@ import {
     FaComment,
 } from "react-icons/fa";
 
+import { route } from "ziggy-js";
+
 import { useState, useEffect } from "react";
 
 import { motion, AnimatePresence } from "framer-motion";
@@ -57,7 +59,7 @@ export default function Navbar() {
                     >
                         <div className="bg-emerald-50 p-2 rounded-lg flex items-center justify-center">
                             <img
-                                src="../relove_market.png"
+                                src="/relove_market.png"
                                 alt="Relove Market Icon"
                                 className="w-7 h-7"
                             />
