@@ -3,7 +3,7 @@ import { route } from "ziggy-js";
 
 export const ProductReviewServices = {
     getReview: () => {
-        return axios.get(route(""));
+        return axios.get(route("review.get"));
     },
 
     addReview: (review) => {
