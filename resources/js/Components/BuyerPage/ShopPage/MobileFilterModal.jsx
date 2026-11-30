@@ -32,6 +32,9 @@ export function MobileFilterModal({
                         <X className="w-5 h-5" />
                     </button>
                 </div>
+                <p className="mb-5 text-sm text-gray-500">
+                    Results update as you select filters.
+                </p>
 
                 <div className="space-y-6">
                     <div>
@@ -49,7 +52,7 @@ export function MobileFilterModal({
                                         onClick={() => toggleCategory(name)}
                                         className={`px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
                                             active
-                                                ? "bg-blue-600 text-white"
+                                                ? "bg-[#315e45] text-white"
                                                 : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                                         }`}
                                     >
@@ -97,7 +100,7 @@ export function MobileFilterModal({
                             Condition
                         </h4>
                         <div className="flex flex-wrap gap-2">
-                            {["New", "Excellent", "Good", "Fair"].map(
+                            {["Excellent", "Good", "Fair", "Like New"].map(
                                 (condition) => {
                                     const active =
                                         selectedConditions.includes(condition);
@@ -109,7 +112,7 @@ export function MobileFilterModal({
                                             }
                                             className={`px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
                                                 active
-                                                    ? "bg-blue-600 text-white"
+                                                    ? "bg-[#315e45] text-white"
                                                     : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                                             }`}
                                         >
@@ -131,9 +134,9 @@ export function MobileFilterModal({
                     </button>
                     <button
                         onClick={applyFilters}
-                        className="flex-1 bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700"
+                        className="flex-1 bg-[#315e45] text-white py-3 rounded-xl font-semibold hover:bg-[#284e39]"
                     >
-                        Apply
+                        Done
                     </button>
                 </div>
             </div>
