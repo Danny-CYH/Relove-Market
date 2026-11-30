@@ -81,7 +81,7 @@ class UserController extends Controller
     // Code for returning the product details page
     public function productDetails($product_id)
     {
-        $product_info = Product::with([
+        $product = Product::with([
             'category',
             'productImage',
             "productVideo",
@@ -98,7 +98,7 @@ class UserController extends Controller
         return Inertia::render(
             "BuyerPage/ProductDetails",
             [
-                'product_info' => $product_info,
+                'product' => $product,
             ]
         );
     }
