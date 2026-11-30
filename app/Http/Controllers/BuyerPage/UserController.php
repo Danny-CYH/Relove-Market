@@ -82,12 +82,24 @@ class UserController extends Controller
     public function productDetails($product_id)
     {
         $product = Product::with([
-            'category',
-            'productImage',
-            "productVideo",
-            "productFeature",
-            "productIncludeItem",
-            "productVariant",
+            'category' => function ($query) {
+                return $query->select('category_id', 'category_name');
+            },
+            'productImage' => function ($query) {
+                return $query->select("product_id", "image_path");
+            },
+            "productVideo" => function ($query) {
+                return $query->select("product_id", "video_path");
+            },
+            "productFeature" => function ($query) {
+                return $query->select("product_id", "feature_id", "feature_text");
+            },
+            "productIncludeItem" => function ($query) {
+                return $query->select("product_id", "item_id", "item_name");
+            },
+            "productVariant" => function ($query) {
+                return $query->select("product_id", "price", "quantity", "variant_combination", "variant_id", "variant_key");
+            },
             "seller.sellerStore",
             "ratings.user",
             "orderItems"
