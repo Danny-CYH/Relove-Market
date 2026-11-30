@@ -13,105 +13,19 @@ import {
     FaMoneyBillWave,
 } from "react-icons/fa";
 
+import { route } from "ziggy-js";
+
 import { Link } from "@inertiajs/react";
 
 import Footer from "@/Components/Ui/Footer";
 import Navbar from "@/Components/Ui/Navbar";
 
+// Mock Data
+import { storiesData } from "@/MockData/StoriesData";
+import { platformBenefits } from "@/MockData/PlatformBenefit";
+import { stepSellerRegistrations } from "@/MockData/StepSellerRegistration";
+
 export default function SellerBenefits() {
-    const benefits = [
-        {
-            icon: <FaStore className="text-3xl" />,
-            title: "Easy Store Setup",
-            description:
-                "Get your store up and running in minutes with our intuitive setup process. No technical skills required.",
-            stats: "5-minute setup process",
-        },
-        {
-            icon: <FaUsers className="text-3xl" />,
-            title: "Large Customer Base",
-            description:
-                "Access thousands of eco-conscious buyers actively looking for preloved items on our platform.",
-            stats: "50,000+ active buyers",
-        },
-        {
-            icon: <FaChartLine className="text-3xl" />,
-            title: "Growth Tools",
-            description:
-                "Use our analytics and marketing tools to understand your customers and grow your sales.",
-            stats: "30% average monthly growth",
-        },
-        {
-            icon: <FaShieldAlt className="text-3xl" />,
-            title: "Secure Transactions",
-            description:
-                "Enjoy peace of mind with our secure payment system and buyer protection policies.",
-            stats: "100% payment protection",
-        },
-        {
-            icon: <FaCreditCard className="text-3xl" />,
-            title: "Low Fees",
-            description:
-                "Keep more of your earnings with our competitive commission rates and no hidden fees.",
-            stats: "Only 5% commission",
-        },
-        {
-            icon: <FaTools className="text-3xl" />,
-            title: "Powerful Management Tools",
-            description:
-                "Manage inventory, orders, and customer messages all from one convenient dashboard.",
-            stats: "All-in-one dashboard",
-        },
-    ];
-
-    const successStories = [
-        {
-            name: "Sarah Chen",
-            business: "Vintage Threads",
-            story: "I started selling vintage clothing part-time and now it's my full-time business. Relove Market helped me reach customers who truly appreciate sustainable fashion.",
-            growth: "320% revenue growth in 6 months",
-            image: "/image/user1.jpg",
-        },
-        {
-            name: "Michael Tan",
-            business: "Tech Renew",
-            story: "As a tech enthusiast, I found a way to give old gadgets new life. The platform's tools made it easy to manage my inventory and connect with buyers.",
-            growth: "200+ items sold in first year",
-            image: "/image/user2.jpg",
-        },
-        {
-            name: "Priya Kaur",
-            business: "Home Preloved",
-            story: "My passion for sustainable living turned into a thriving business. The educational resources and community support have been invaluable.",
-            growth: "450+ happy customers",
-            image: "/image/user3.jpg",
-        },
-    ];
-
-    const steps = [
-        {
-            step: "1",
-            title: "Sign Up",
-            description:
-                "Create your seller account in minutes with basic information",
-        },
-        {
-            step: "2",
-            title: "Set Up Your Store",
-            description: "Customize your storefront and add your products",
-        },
-        {
-            step: "3",
-            title: "Start Selling",
-            description: "List your items and connect with buyers",
-        },
-        {
-            step: "4",
-            title: "Grow Your Business",
-            description: "Use our tools to analyze performance and expand",
-        },
-    ];
-
     return (
         <div className="min-h-screen flex flex-col bg-gray-50">
             <Navbar />
@@ -129,7 +43,7 @@ export default function SellerBenefits() {
                         shopping.
                     </p>
                     <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                        <Link href={route("seller-registration")}>
+                        <Link href={route("relove-market.seller.registration")}>
                             <button className="bg-green-600 hover:bg-green-700 text-white px-8 py-4 rounded-full font-semibold transition-colors shadow-lg hover:shadow-xl">
                                 Start Selling Now
                             </button>
@@ -195,13 +109,13 @@ export default function SellerBenefits() {
                     </div>
 
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {benefits.map((benefit, index) => (
+                        {platformBenefits.map((benefit, index) => (
                             <div
                                 key={index}
                                 className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-100"
                             >
-                                <div className="text-green-600 mb-4">
-                                    {benefit.icon}
+                                <div className="text-green-600 text-3xl mb-4">
+                                    {<benefit.icon />}
                                 </div>
                                 <h3 className="font-semibold text-lg text-gray-900 mb-2">
                                     {benefit.title}
@@ -236,7 +150,7 @@ export default function SellerBenefits() {
                         <div className="hidden md:block absolute top-12 left-0 right-0 h-1 bg-gray-200"></div>
 
                         <div className="grid md:grid-cols-4 gap-8">
-                            {steps.map((step, index) => (
+                            {stepSellerRegistrations.map((step, index) => (
                                 <div
                                     key={index}
                                     className="relative text-center"
@@ -258,7 +172,7 @@ export default function SellerBenefits() {
                     </div>
 
                     <div className="text-center mt-12">
-                        <Link href={route("seller-registration")}>
+                        <Link href={route("relove-market.seller.registration")}>
                             <button className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-full font-semibold transition-colors">
                                 Begin Your Seller Journey
                             </button>
@@ -281,7 +195,7 @@ export default function SellerBenefits() {
                     </div>
 
                     <div className="grid md:grid-cols-3 gap-8">
-                        {successStories.map((story, index) => (
+                        {storiesData.map((story, index) => (
                             <div
                                 key={index}
                                 className="bg-white p-6 rounded-xl shadow-sm border border-gray-100"
@@ -451,7 +365,7 @@ export default function SellerBenefits() {
                         businesses and making a positive environmental impact.
                     </p>
                     <div className="flex flex-row sm:flex-row gap-4 justify-center">
-                        <Link href={route("seller-registration")}>
+                        <Link href={route("relove-market.seller.registration")}>
                             <button className="bg-white text-green-700 px-8 py-4 rounded-full font-semibold hover:bg-gray-100 transition shadow-lg">
                                 Create Seller Account
                             </button>
