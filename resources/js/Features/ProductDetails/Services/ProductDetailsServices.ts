@@ -3,10 +3,10 @@ import { route } from "ziggy-js";
 
 export const ProductDetailsServices = {
     checkout: (item) => {
-        return axios.post(route("checkout-process", item));
+        return axios.post(route("checkout.process", item));
     },
 
     recommendations: (productId: string) => {
-        return axios.post(route("recommend", productId));
+        return axios.post(route("recommend"), { product_id: productId });
     },
 };
