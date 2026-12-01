@@ -1,13 +1,13 @@
 import { X, Check } from "lucide-react";
 
 export function MobileVariantsPanel({
-    product_info,
+    product,
     selectedVariant,
     setShowMobileVariants,
     handleVariantSelect,
     getVariantCombinationText,
 }) {
-    const variants = product_info[0]?.product_variant || [];
+    const variants = product.product_variant || [];
     const hasVariants = variants.length > 0;
 
     return (
