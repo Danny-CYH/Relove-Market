@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
     ShoppingCart,
     Star,
@@ -15,7 +15,6 @@ import {
 import { router, usePage } from "@inertiajs/react";
 import axios from "axios";
 import { route } from "ziggy-js";
-import Swal from "sweetalert2";
 
 // components
 import Navbar from "@/Components/Ui/Navbar";
@@ -27,7 +26,10 @@ import { ShowConversationModal } from "@/Components/BuyerPage/ProductDetails/Sho
 import { ShowAllReviewsModal } from "@/Components/BuyerPage/ProductDetails/ShowAllReviewsModal";
 import { ProductCarousel } from "@/Components/BuyerPage/ProductDetails/ProductCarousel";
 
-import { AlertMessage } from "@/Components/HelperFunction/AlertMessage";
+import {
+    AlertMessage,
+    errorModal,
+} from "@/Components/HelperFunction/AlertMessage";
 
 import { QuantitySelector } from "@/Components/BuyerPage/ProductDetails/QuantitySelector";
 import { SaveWishlist } from "@/Components/HelperFunction/SaveWishlist";
@@ -35,6 +37,12 @@ import { MediaThumbnail } from "@/Components/BuyerPage/ProductDetails/MediaThumb
 import { GetSelectedVariant } from "@/Components/HelperFunction/GetSelectedVariant";
 
 import { User } from "@/eloquent-types/models";
+import { useWishlist } from "@/Features/ProductDetails/Hooks/useWishlist";
+import { useReview } from "@/Features/ProductDetails/Hooks/useReview";
+import { useRecommendations } from "@/Features/ProductDetails/Hooks/useRecommendations";
+
+import { useCheckout } from "@/Features/ProductDetails/Hooks/useCheckout";
+import { CheckoutInfo } from "@/Components/HelperFunction/CheckoutInfo";
 
 const Alert = ({ type, title, message }) => {
     const styles = {
@@ -82,15 +90,14 @@ const RatingStars = ({ rating, size = 16, showNumber = false, total }) => (
     </div>
 );
 
-export default function ProductDetails({ product_info }) {
+export default function ProductDetails({ product }) {
     const [activeTab, setActiveTab] = useState("specifications");
     const [selectedImage, setSelectedImage] = useState(
-        product_info?.[0]?.product_image?.[0]?.image_path || "",
+        product.product_image[0].image_path || "",
     );
     const [quantity, setQuantity] = useState(1);
     const [selectedVariant, setSelectedVariant] = useState(null);
     const [showZoomModal, setShowZoomModal] = useState(false);
-    const [isWishlisted, setIsWishlisted] = useState(false);
     const [showConversationModal, setShowConversationModal] = useState(false);
     const [initialMessage, setInitialMessage] = useState("");
     const [isStartingConversation, setIsStartingConversation] = useState(false);
@@ -103,9 +110,7 @@ export default function ProductDetails({ product_info }) {
     const [showMobileVariants, setShowMobileVariants] = useState(false);
     const [showReviewModal, setShowReviewModal] = useState(false);
     const [showAllReviewsModal, setShowAllReviewsModal] = useState(false);
-    const [reviews, setReviews] = useState(
-        () => product_info?.[0]?.ratings || [],
-    );
+    // const [reviews, setReviews] = useState(() => product.ratings || []);
     const [allReviews, setAllReviews] = useState([]);
     const [hasMoreReviews, setHasMoreReviews] = useState(true);
     const [isLoadingReviews, setIsLoadingReviews] = useState(false);
@@ -115,17 +120,26 @@ export default function ProductDetails({ product_info }) {
         comment: "",
         images: [],
     });
-    const [recommendations, setRecommendations] = useState([]);
 
+    // wishlist Hooks
+    const { isWishlisted } = useWishlist();
+
+    // review hooks
+    const { loadReview, addReview, reviews } = useReview();
+
+    // recommendation hooks
+    const { recommendations } = useRecommendations();
+
+    // checkout hooks
+    const { checkout } = useCheckout();
+
+    // User authentication data
     const { auth } = usePage<{ auth: { user: User } }>().props;
 
-    const product = product_info?.[0];
-
+    // Review am0unt of the product
     const reviewCount = reviews.length;
-    const hasVariants = product?.product_variant?.length > 0;
+    const hasVariants = product?.product_variant.length > 0;
     const variants = product?.product_variant || [];
-    const hasVideos = product?.product_video?.length > 0;
-    const videos = product?.product_video || [];
 
     const averageRating =
         reviews.length > 0
@@ -176,146 +190,60 @@ export default function ProductDetails({ product_info }) {
             return variant.variant_key;
         }
 
-        const combination = parseVariantCombination(variant);
-        if (Object.keys(combination).length > 0) {
-            return Object.values(combination).join(" - ");
+        // const combination = parseVariantCombination(variant);
+        if (Object.keys(variant).length > 0) {
+            return Object.values(variant).join(" - ");
         }
 
         return "Standard";
     };
 
-    const prepareCheckoutData = () => {
-        if (!auth?.user) return [];
+    // ============================================================================
+    // API Calls
+    // ============================================================================
 
-        const variantData = GetSelectedVariant({ selectedVariant, product });
+    // Func for user to checkout the product
+    const userCheckout = async () => {
+        const checkoutInfo = CheckoutInfo(
+            auth.user,
+            product,
+            selectedVariant,
+            quantity,
+        );
 
-        return [
-            {
-                user: { user_id: auth.user.user_id },
-                product: {
-                    product_id: product?.product_id,
-                    product_name: product?.product_name,
-                    product_price: parseFloat(product?.product_price),
-                    product_quantity: product?.product_quantity,
-                    product_image: product?.product_image[0] || {},
-                    selected_quantity: quantity,
-                    selected_variant: JSON.stringify(variantData),
-                },
-                seller: {
-                    seller_id: product?.seller_id,
-                },
-            },
-        ];
+        await checkout(checkoutInfo);
     };
 
-    const handleBuyNow = async () => {
-        if (!auth?.user) {
-            AlertMessage(
-                "warning",
-                "Login Required",
-                "Please login to continue with your purchase",
-                "Login Now",
-            ).then(
-                (result) => result.isConfirmed && router.visit(route("login")),
-            );
-            return;
-        }
-
-        if (availableStock === 0) {
-            showAlert(
-                "error",
-                "Out of Stock",
-                "This product is currently out of stock.",
-                "OK",
-            );
-            return;
-        }
-
-        if (hasVariants && !selectedVariant) {
-            showAlert(
-                "warning",
-                "Variant Selection Required",
-                "Please select a product variant before proceeding.",
-                "Select Variant",
-            );
-            return;
-        }
-
-        setLoadingStates((prev) => ({ ...prev, buyNow: true }));
-
-        try {
-            const checkoutData = prepareCheckoutData();
-
-            router.post(route("checkout-process"), {
-                items: checkoutData,
-                onError: (errors) => {
-                    // Close the loading alert
-                    Swal.close();
-                    console.error("Error during buy now:", errors);
-                    showAlert(
-                        "error",
-                        "Checkout Error",
-                        "Something went wrong. Please try again.",
-                        "OK",
-                    );
-                },
-            });
-        } catch (error) {
-            // Close the loading alert in case of exception
-            Swal.close();
-            console.error("Error during buy now:", error);
-            showAlert(
-                "error",
-                "Unexpected Error",
-                "An unexpected error occurred. Please try again later.",
-                "OK",
-            );
-        } finally {
-            setLoadingStates((prev) => ({ ...prev, buyNow: false }));
-        }
+    // Func for loading all review for the product
+    const productReview = async (productId: string) => {
+        await loadReview(productId);
     };
 
-    const handleAddReview = async (e) => {
+    // Func for add review for the product
+    const submitReview = async (e) => {
         e.preventDefault();
         if (newReview.rating === 0 || !newReview.comment.trim()) return;
 
-        try {
-            const response = await axios.post(route("make-review"), {
-                product_id: product?.product_id,
-                rating: newReview.rating,
-                comment: newReview.comment,
-            });
-            const newReviewData = response.data.review;
-            const transformedReview = {
-                id: newReviewData.id,
-                rating: newReviewData.rating,
-                comment: newReviewData.comment,
-                user: {
-                    profile_image: auth?.user?.profile_image || null,
-                    name: "You",
-                },
-                created_at: newReviewData.created_at,
-                user_id: newReviewData.user_id,
-            };
-            setReviews((prev) => [transformedReview, ...prev]);
-            setAllReviews((prev) => [transformedReview, ...prev]);
-            setNewReview({ rating: 0, comment: "", images: [] });
-            setShowReviewModal(false);
-            showAlert(
-                "success",
-                "Success",
-                "Review submitted successfully!",
-                "OK",
-            );
-        } catch (error) {
-            console.error("Error submitting review:", error);
-            showAlert(
-                "error",
-                "Error",
-                "Something went wrong! Please try again later...",
-                "OK",
-            );
-        }
+        const savedReview = await addReview({
+            product_id: product.product_id,
+            rating: newReview.rating,
+            comment: newReview.comment,
+        });
+
+        console.log(savedReview);
+
+        // setReviews((prev) =>
+        //     prev.some((review) => review.id === savedReview.id)
+        //         ? prev
+        //         : [savedReview, ...prev],
+        // );
+        // setAllReviews((prev) =>
+        //     prev.some((review) => review.id === savedReview.id)
+        //         ? prev
+        //         : [savedReview, ...prev],
+        // );
+        // setNewReview({ rating: 0, comment: "", images: [] });
+        // setShowReviewModal(false);
     };
 
     const handleVariantSelect = (variant) => {
@@ -325,82 +253,43 @@ export default function ProductDetails({ product_info }) {
         setVariantError("");
     };
 
-    const loadAllReviews = useCallback(
-        async (page = 1) => {
-            if (isLoadingReviews) return;
-            setIsLoadingReviews(true);
-            try {
-                const response = await axios.get(
-                    `/api/product/${product?.product_id}/reviews`,
-                    { params: { page, per_page: 10 } },
-                );
-                const newReviews = response.data.reviews || [];
-                setAllReviews((prev) =>
-                    page === 1 ? newReviews : [...prev, ...newReviews],
-                );
-                setHasMoreReviews(
-                    response.data.hasMore ||
-                        response.data.next_page_url !== null,
-                );
-                setCurrentReviewsPage(page);
-            } catch (error) {
-                console.error("Error loading reviews:", error);
-                if (page === 1) setAllReviews(reviews);
-            } finally {
-                setIsLoadingReviews(false);
-            }
-        },
-        [product?.product_id, reviews],
-    );
-
-    const getRecommendations = async () => {
-        try {
-            const res = await axios.post(route("recommend"), {
-                product_id: product?.product_id,
-            });
-            const incoming = res.data.recommendations || [];
-            const normalized = incoming
-                .map((item) => {
-                    const product = item.product || item;
-                    return product
-                        ? {
-                              ...product,
-                              similarity: item.similarity ?? product.similarity,
-                              similarity_percentage:
-                                  item.similarity_percentage ??
-                                  product.similarity_percentage,
-                              ai_confidence:
-                                  item.ai_confidence ?? product.ai_confidence,
-                          }
-                        : null;
-                })
-                .filter(Boolean);
-            setRecommendations(normalized);
-        } catch (error) {
-            console.error("Error fetching recommendations:", error);
-        }
-    };
-
-    const checkWishlistStatus = useCallback(async () => {
-        try {
-            const response = await axios.get(
-                route("get-wishlist", product?.product_id),
-            );
-            setIsWishlisted(response.data.is_wishlisted);
-        } catch (error) {
-            console.error("Error checking wishlist status:", error);
-        }
-    }, [product?.product_id]);
+    // const loadAllReviews = useCallback(
+    //     async (page = 1) => {
+    //         if (isLoadingReviews) return;
+    //         setIsLoadingReviews(true);
+    //         try {
+    //             const response = await axios.get(
+    //                 `/api/product/${product?.product_id}/reviews`,
+    //                 { params: { page, per_page: 10 } },
+    //             );
+    //             const newReviews = response.data.reviews || [];
+    //             setAllReviews((prev) =>
+    //                 page === 1 ? newReviews : [...prev, ...newReviews],
+    //             );
+    //             setHasMoreReviews(
+    //                 response.data.hasMore ||
+    //                     response.data.next_page_url !== null,
+    //             );
+    //             setCurrentReviewsPage(page);
+    //         } catch (error) {
+    //             console.error("Error loading reviews:", error);
+    //             if (page === 1) setAllReviews(reviews);
+    //         } finally {
+    //             setIsLoadingReviews(false);
+    //         }
+    //     },
+    //     [product?.product_id, reviews],
+    // );
 
     const handleShowAllReviews = () => {
         setShowAllReviewsModal(true);
-        if (allReviews.length === 0) loadAllReviews(1);
+        // if (allReviews.length === 0) loadAllReviews(1);
     };
 
-    const loadMoreReviews = () => {
-        if (isLoadingReviews || !hasMoreReviews) return;
-        loadAllReviews(currentReviewsPage + 1);
-    };
+    // const loadMoreReviews = () => {
+    //     if (isLoadingReviews || !hasMoreReviews) return;
+    //     loadAllReviews(currentReviewsPage + 1);
+    // };
 
     const startConversation = async (e) => {
         e.preventDefault();
@@ -474,45 +363,44 @@ export default function ProductDetails({ product_info }) {
     // ============================================================================
 
     useEffect(() => {
-        if (product) {
-            getRecommendations();
-            checkWishlistStatus();
-            setAllReviews(reviews);
-        }
-    }, [product?.product_id]);
+        recommendations(product.product_id);
+        productReview(product.product_id);
+        isWishlisted(product.product_id);
+        setAllReviews(reviews);
+    }, []);
 
     // WebSocket for real-time reviews
-    useEffect(() => {
-        if (!product) return;
-        const channel = window.Echo?.channel(`product.${product?.product_id}`);
-        if (!channel) return;
+    // useEffect(() => {
+    //     if (!product) return;
+    //     const channel = window.Echo?.channel(`product.${product?.product_id}`);
+    //     if (!channel) return;
 
-        channel.listen(".ReviewsUpdate", (e) => {
-            const newReviewData = e.review || e;
-            const transformedReview = {
-                id: newReviewData.id,
-                rating: newReviewData.rating,
-                comment: newReviewData.comment,
-                user: {
-                    name: newReviewData.user?.name || "Anonymous",
-                    profile_image: newReviewData.user?.profile_image || null,
-                },
-                created_at: newReviewData.created_at,
-                user_id: newReviewData.user_id,
-            };
-            setReviews((prev) =>
-                prev.find((r) => r.id === transformedReview.id)
-                    ? prev
-                    : [transformedReview, ...prev],
-            );
-            setAllReviews((prev) =>
-                prev.find((r) => r.id === transformedReview.id)
-                    ? prev
-                    : [transformedReview, ...prev],
-            );
-        });
-        return () => channel.stopListening(".ReviewsUpdate");
-    }, [product]);
+    //     channel.listen(".ReviewsUpdate", (e) => {
+    //         const newReviewData = e.review || e;
+    //         const transformedReview = {
+    //             id: newReviewData.id,
+    //             rating: newReviewData.rating,
+    //             comment: newReviewData.comment,
+    //             user: {
+    //                 name: newReviewData.user?.name || "Anonymous",
+    //                 profile_image: newReviewData.user?.profile_image || null,
+    //             },
+    //             created_at: newReviewData.created_at,
+    //             user_id: newReviewData.user_id,
+    //         };
+    //         setReviews((prev) =>
+    //             prev.find((r) => r.id === transformedReview.id)
+    //                 ? prev
+    //                 : [transformedReview, ...prev],
+    //         );
+    //         setAllReviews((prev) =>
+    //             prev.find((r) => r.id === transformedReview.id)
+    //                 ? prev
+    //                 : [transformedReview, ...prev],
+    //         );
+    //     });
+    //     return () => channel.stopListening(".ReviewsUpdate");
+    // }, [product]);
 
     // ============================================================================
     // RENDER - EXACT DESIGN FROM IMAGE
@@ -647,6 +535,7 @@ export default function ProductDetails({ product_info }) {
                                                             parseVariantCombination(
                                                                 variant,
                                                             );
+
                                                         return (
                                                             <button
                                                                 key={
@@ -670,7 +559,7 @@ export default function ProductDetails({ product_info }) {
                                                             >
                                                                 <div className="font-bold text-gray-900 text-lg">
                                                                     {variant.variant_key ||
-                                                                        combination.Colors ||
+                                                                        combination.Color ||
                                                                         "Standard"}
                                                                 </div>
                                                                 <div className="flex justify-between items-center mt-2">
@@ -780,7 +669,7 @@ export default function ProductDetails({ product_info }) {
                                         : "Add to Cart"}
                                 </button>
                                 <button
-                                    onClick={handleBuyNow}
+                                    onClick={userCheckout}
                                     className="flex-1 bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
                                 >
                                     <ShoppingBag size={18} />
@@ -1027,7 +916,7 @@ export default function ProductDetails({ product_info }) {
                                                     </p>
                                                 </div>
                                             ))}
-                                            {reviewCount > 3 && (
+                                            {/* {reviewCount > 3 && (
                                                 <button
                                                     onClick={
                                                         handleShowAllReviews
@@ -1037,7 +926,7 @@ export default function ProductDetails({ product_info }) {
                                                     Lihat semua ({reviewCount})
                                                     →
                                                 </button>
-                                            )}
+                                            )} */}
                                         </div>
                                     ) : (
                                         <p className="text-gray-500 text-center py-4 text-sm">
@@ -1091,10 +980,10 @@ export default function ProductDetails({ product_info }) {
                                 Comment & Reviews
                             </h3>
                             <div className="flex items-center gap-2">
-                                <span className="text-lg font-bold text-gray-600">
+                                {/* <span className="text-lg font-bold text-gray-600">
                                     {averageRating.toFixed(1)}
                                 </span>
-                                <RatingStars rating={averageRating} size={18} />
+                                <RatingStars rating={averageRating} size={18} /> */}
                             </div>
                         </div>
 
@@ -1149,14 +1038,14 @@ export default function ProductDetails({ product_info }) {
                                         </p>
                                     </div>
                                 ))}
-                                {reviewCount > 3 && (
+                                {/* {reviewCount > 3 && (
                                     <button
                                         onClick={handleShowAllReviews}
                                         className="text-blue-600 text-sm font-medium hover:underline"
                                     >
                                         View all reviews ({reviewCount}) →
                                     </button>
-                                )}
+                                )} */}
                             </div>
                         ) : (
                             <p className="text-gray-500 text-center py-8">
@@ -1181,7 +1070,7 @@ export default function ProductDetails({ product_info }) {
             {/* Modals */}
             {showMobileVariants && (
                 <MobileVariantsPanel
-                    product_info={product_info}
+                    product={product}
                     selectedVariant={selectedVariant}
                     setShowMobileVariants={setShowMobileVariants}
                     handleVariantSelect={handleVariantSelect}
@@ -1189,7 +1078,7 @@ export default function ProductDetails({ product_info }) {
                 />
             )}
 
-            {showAllReviewsModal && (
+            {/* {showAllReviewsModal && (
                 <ShowAllReviewsModal
                     allReviews={allReviews}
                     hasMoreReviews={hasMoreReviews}
@@ -1198,12 +1087,12 @@ export default function ProductDetails({ product_info }) {
                     setShowAllReviewsModal={setShowAllReviewsModal}
                     loadMoreReviews={loadMoreReviews}
                 />
-            )}
+            )} */}
 
             {showReviewModal && (
                 <ShowReviewModal
                     setShowReviewModal={setShowReviewModal}
-                    handleAddReview={handleAddReview}
+                    handleAddReview={submitReview}
                     setNewReview={setNewReview}
                     newReview={newReview}
                 />
@@ -1211,7 +1100,7 @@ export default function ProductDetails({ product_info }) {
 
             {showZoomModal && (
                 <ShowZoomModal
-                    product_info={product_info}
+                    product_info={product}
                     setShowZoomModal={setShowZoomModal}
                     selectedImage={selectedImage}
                 />
