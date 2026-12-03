@@ -9,4 +9,8 @@ export const ProductDetailsServices = {
     recommendations: (productId: string) => {
         return axios.post(route("recommend"), { product_id: productId });
     },
+
+    conversations: (message) => {
+        return axios.post(route("conversations", message));
+    },
 };
