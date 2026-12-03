@@ -52,7 +52,6 @@ Route::middleware(["is_buyer"])->group(function () {
     Route::post('/seller-registration', [SellerRegistrationController::class, 'sellerRegistrationProcess'])->name("seller-registration-process");
 
     // * API for manage the reviews on product details page.
-    Route::get('/reviews', [ProductManagementController::class, 'loadReview'])->name('review.get');
     Route::post("/reviews", [ProductManagementController::class, "storeReview"])->name("review.store");
 });
 
