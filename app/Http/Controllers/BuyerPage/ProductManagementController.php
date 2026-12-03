@@ -384,6 +384,22 @@ class ProductManagementController extends Controller
         }
     }
 
+    // Code for fetching the review of the selected product
+    public function loadReview($product_id)
+    {
+        try {
+            $reviews = Rating::where('product_id', $product_id)->get();
+
+            return response()->json([
+                'reviews' => $reviews
+            ]);
+        } catch (Exception $e) {
+            return response()->json([
+                'error' => $e->getMessage()
+            ]);
+        }
+    }
+
     // Code for user to make a review and comment on the product and store in the database.
     public function storeReview(Request $request)
     {
