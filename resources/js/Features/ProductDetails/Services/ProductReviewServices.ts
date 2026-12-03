@@ -2,8 +2,9 @@ import axios from "axios";
 import { route } from "ziggy-js";
 
 export const ProductReviewServices = {
-    getReview: () => {
-        return axios.get(route("review.get"));
+    // Due to load product review not required user login, so the API style would be not same
+    getReview: (productId: string) => {
+        return axios.get(route("relove-market.review.get", productId));
     },
 
     addReview: (review) => {
