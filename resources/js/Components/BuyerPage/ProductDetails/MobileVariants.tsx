@@ -3,7 +3,7 @@ import { X, Check } from "lucide-react";
 export function MobileVariantsPanel({
     product,
     selectedVariant,
-    setShowMobileVariants,
+    setMobileVariants,
     handleVariantSelect,
     getVariantCombinationText,
 }) {
@@ -19,7 +19,7 @@ export function MobileVariantsPanel({
                         Select Variant
                     </h2>
                     <button
-                        onClick={() => setShowMobileVariants(false)}
+                        onClick={() => setMobileVariants(false)}
                         className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                     >
                         <X size={20} />
@@ -35,7 +35,7 @@ export function MobileVariantsPanel({
                                     key={variant.variant_id}
                                     onClick={() => {
                                         handleVariantSelect(variant);
-                                        setShowMobileVariants(false);
+                                        setMobileVariants(false);
                                     }}
                                     disabled={variant.quantity <= 0}
                                     className={`w-full p-4 rounded-lg border-2 text-left transition-all ${
