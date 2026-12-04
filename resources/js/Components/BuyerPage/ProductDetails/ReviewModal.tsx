@@ -1,8 +1,8 @@
-import { X, Star, CheckCircle, Upload, AlertCircle } from "lucide-react";
-import { useState, useRef } from "react";
+import { X, Star, CheckCircle, AlertCircle } from "lucide-react";
+import { useState } from "react";
 
-export function ShowReviewModal({
-    setShowReviewModal,
+export function ReviewModal({
+    setReviewModal,
     handleAddReview,
     setNewReview,
     newReview,
@@ -10,6 +10,8 @@ export function ShowReviewModal({
     const [hoverRating, setHoverRating] = useState(0);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
+    
+    const ratingLabels = ["Poor", "Fair", "Good", "Very Good", "Excellent"];
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -20,14 +22,12 @@ export function ShowReviewModal({
             await handleAddReview(e);
             // Show success state briefly before closing
             setTimeout(() => {
-                setShowReviewModal(false);
+                setReviewModal(false);
             }, 1500);
         } catch (error) {
             setIsSubmitting(false);
         }
     };
-
-    const ratingLabels = ["Poor", "Fair", "Good", "Very Good", "Excellent"];
 
     return (
         <div className="fixed inset-0 z-50 overflow-y-auto">
@@ -42,7 +42,7 @@ export function ShowReviewModal({
                     <div className="relative bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-8">
                         <div className="absolute top-4 right-4">
                             <button
-                                onClick={() => setShowReviewModal(false)}
+                                onClick={() => setReviewModal(false)}
                                 className="rounded-full bg-white/10 p-2 text-white hover:bg-white/20 transition-colors"
                             >
                                 <X size={20} />
@@ -77,8 +77,8 @@ export function ShowReviewModal({
                                     {hoverRating > 0
                                         ? ratingLabels[hoverRating - 1]
                                         : newReview.rating > 0
-                                        ? ratingLabels[newReview.rating - 1]
-                                        : "Select a rating"}
+                                          ? ratingLabels[newReview.rating - 1]
+                                          : "Select a rating"}
                                 </span>
                             </div>
 
@@ -166,7 +166,7 @@ export function ShowReviewModal({
                         <div className="flex flex-col sm:flex-row gap-3 pt-4">
                             <button
                                 type="button"
-                                onClick={() => setShowReviewModal(false)}
+                                onClick={() => setReviewModal(false)}
                                 className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 font-medium rounded-xl hover:bg-gray-50 transition-colors"
                                 disabled={isSubmitting}
                             >
