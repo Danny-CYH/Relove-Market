@@ -4,18 +4,17 @@ import { useState } from "react";
 export function ReviewModal({
     setReviewModal,
     handleAddReview,
-    setNewReview,
-    newReview,
+    setLatestReview,
+    latestReview,
 }) {
     const [hoverRating, setHoverRating] = useState(0);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [isUploading, setIsUploading] = useState(false);
     
     const ratingLabels = ["Poor", "Fair", "Good", "Very Good", "Excellent"];
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (newReview.rating === 0 || !newReview.comment.trim()) return;
+        if (latestReview.rating === 0 || !latestReview.comment.trim()) return;
 
         setIsSubmitting(true);
         try {
@@ -76,8 +75,8 @@ export function ReviewModal({
                                 <span className="text-sm font-medium text-blue-600">
                                     {hoverRating > 0
                                         ? ratingLabels[hoverRating - 1]
-                                        : newReview.rating > 0
-                                          ? ratingLabels[newReview.rating - 1]
+                                        : latestReview.rating > 0
+                                          ? ratingLabels[latestReview.rating - 1]
                                           : "Select a rating"}
                                 </span>
                             </div>
@@ -88,7 +87,7 @@ export function ReviewModal({
                                         key={star}
                                         type="button"
                                         onClick={() =>
-                                            setNewReview((prev) => ({
+                                            setLatestReview((prev) => ({
                                                 ...prev,
                                                 rating: star,
                                             }))
@@ -103,7 +102,7 @@ export function ReviewModal({
                                             className={`h-10 w-10 transition-all duration-200 ${
                                                 star <=
                                                 (hoverRating ||
-                                                    newReview.rating)
+                                                    latestReview.rating)
                                                     ? "fill-yellow-400 text-yellow-400"
                                                     : "text-gray-300"
                                             }`}
@@ -125,25 +124,25 @@ export function ReviewModal({
                             </label>
                             <div className="relative">
                                 <textarea
-                                    value={newReview.comment}
+                                    value={latestReview.comment}
                                     onChange={(e) =>
-                                        setNewReview((prev) => ({
+                                        setLatestReview((prev) => ({
                                             ...prev,
                                             comment: e.target.value,
                                         }))
                                     }
                                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400 resize-none transition-all"
-                                    rows="5"
+                                    rows={5}
                                     placeholder="What did you like or dislike? What should others know about this product?"
                                 />
                                 <div className="absolute bottom-3 right-3 text-xs text-gray-400">
-                                    {newReview.comment.length}/500
+                                    {latestReview.comment.length}/500
                                 </div>
                             </div>
                         </div>
 
                         {/* Requirements */}
-                        {newReview.rating === 0 || !newReview.comment.trim() ? (
+                        {latestReview.rating === 0 || !latestReview.comment.trim() ? (
                             <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 flex items-start gap-3">
                                 <AlertCircle className="h-5 w-5 text-yellow-600 flex-shrink-0 mt-0.5" />
                                 <div className="text-sm text-yellow-700">
@@ -151,10 +150,10 @@ export function ReviewModal({
                                         Complete required fields:
                                     </p>
                                     <ul className="mt-1 list-disc list-inside space-y-1">
-                                        {newReview.rating === 0 && (
+                                        {latestReview.rating === 0 && (
                                             <li>Select a star rating</li>
                                         )}
-                                        {!newReview.comment.trim() && (
+                                        {!latestReview.comment.trim() && (
                                             <li>Write your review</li>
                                         )}
                                     </ul>
@@ -175,8 +174,8 @@ export function ReviewModal({
                             <button
                                 type="submit"
                                 disabled={
-                                    newReview.rating === 0 ||
-                                    !newReview.comment.trim() ||
+                                    latestReview.rating === 0 ||
+                                    !latestReview.comment.trim() ||
                                     isSubmitting
                                 }
                                 className="flex-1 px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl hover:from-blue-700 hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
