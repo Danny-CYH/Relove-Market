@@ -81,7 +81,7 @@ export default function HomePage({ list_shoppingItem, list_categoryItem }) {
         fetchImgSearch,
         imgResults,
         isLoading: isImgSearchLoading,
-        setIsLoading: setIsImgSearchLoading
+        setIsLoading: setIsImgSearchLoading,
     } = useImgSearch();
 
     // Updated image search handler
@@ -145,7 +145,6 @@ export default function HomePage({ list_shoppingItem, list_categoryItem }) {
                 searchResults={imgResults}
                 isLoading={isImgSearchLoading}
                 searchImage={imgSearch}
-                save_wishlist={SaveWishlist}
             />
 
             <main className="flex-grow">
