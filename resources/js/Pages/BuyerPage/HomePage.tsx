@@ -81,6 +81,7 @@ export default function HomePage({ list_shoppingItem, list_categoryItem }) {
         fetchImgSearch,
         imgResults,
         isLoading: isImgSearchLoading,
+        setIsLoading: setIsImgSearchLoading
     } = useImgSearch();
 
     // Updated image search handler
@@ -100,7 +101,7 @@ export default function HomePage({ list_shoppingItem, list_categoryItem }) {
         setImgModal(false);
         setImgResults([]);
         setImgSearch(null);
-        isImgSearchLoading(false);
+        setIsImgSearchLoading(false);
 
         // Reset file input
         if (fileInputRef.current) {
