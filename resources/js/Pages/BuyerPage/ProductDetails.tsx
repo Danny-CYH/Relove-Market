@@ -249,6 +249,10 @@ export default function ProductDetails({ product }) {
     //     if (!product) return;
     //     const channel = window.Echo?.channel(`product.${product?.product_id}`);
     //     if (!channel) return;
+    // useEffect(() => {
+    //     if (!product) return;
+    //     const channel = window.Echo?.channel(`product.${product?.product_id}`);
+    //     if (!channel) return;
 
     //     channel.listen(".ReviewsUpdate", (e) => {
     //         const newReviewData = e.review || e;
@@ -405,6 +409,7 @@ export default function ProductDetails({ product }) {
                                                                 variant,
                                                             );
 
+
                                                         return (
                                                             <button
                                                                 key={
@@ -428,6 +433,7 @@ export default function ProductDetails({ product }) {
                                                             >
                                                                 <div className="font-bold text-gray-900 text-lg">
                                                                     {variant.variant_key ||
+                                                                        combination.Color ||
                                                                         combination.Color ||
                                                                         "Standard"}
                                                                 </div>
@@ -786,6 +792,7 @@ export default function ProductDetails({ product }) {
                                                 </div>
                                             ))}
                                             {/* {reviewCount > 3 && (
+                                            {/* {reviewCount > 3 && (
                                                 <button
                                                     onClick={
                                                         handleShowAllReviews
@@ -795,6 +802,7 @@ export default function ProductDetails({ product }) {
                                                     Lihat semua ({reviewCount})
                                                     →
                                                 </button>
+                                            )} */}
                                             )} */}
                                         </div>
                                     ) : (
@@ -948,7 +956,7 @@ export default function ProductDetails({ product }) {
                     setLatestReview={setLatestReview}
                     latestReview={latestReview}
                 />
-            )}
+            )} */}
 
             {/* Enhancement for viewing the product image */}
             {zoomModal && (
