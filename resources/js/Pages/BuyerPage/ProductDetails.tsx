@@ -409,7 +409,6 @@ export default function ProductDetails({ product }) {
                                                                 variant,
                                                             );
 
-
                                                         return (
                                                             <button
                                                                 key={
@@ -791,19 +790,6 @@ export default function ProductDetails({ product }) {
                                                     </p>
                                                 </div>
                                             ))}
-                                            {/* {reviewCount > 3 && (
-                                            {/* {reviewCount > 3 && (
-                                                <button
-                                                    onClick={
-                                                        handleShowAllReviews
-                                                    }
-                                                    className="text-blue-600 text-xs font-medium hover:underline mt-2"
-                                                >
-                                                    Lihat semua ({reviewCount})
-                                                    →
-                                                </button>
-                                            )} */}
-                                            )} */}
                                         </div>
                                     ) : (
                                         <p className="text-gray-500 text-center py-4 text-sm">
@@ -956,7 +942,7 @@ export default function ProductDetails({ product }) {
                     setLatestReview={setLatestReview}
                     latestReview={latestReview}
                 />
-            )} */}
+            )}
 
             {/* Enhancement for viewing the product image */}
             {zoomModal && (
