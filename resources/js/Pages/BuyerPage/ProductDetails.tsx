@@ -12,37 +12,33 @@ import {
     Maximize2,
     ShoppingBag,
 } from "lucide-react";
-import { router, usePage } from "@inertiajs/react";
-import axios from "axios";
-import { route } from "ziggy-js";
+import { usePage } from "@inertiajs/react";
 
 // components
 import Navbar from "@/Components/Ui/Navbar";
 import Footer from "@/Components/Ui/Footer";
-import { MobileVariantsPanel } from "@/Components/BuyerPage/ProductDetails/MobileVariantsPanel";
-import { ShowReviewModal } from "@/Components/BuyerPage/ProductDetails/ShowReviewModal";
-import { ShowZoomModal } from "@/Components/BuyerPage/ProductDetails/ShowZoomModal";
-import { ShowConversationModal } from "@/Components/BuyerPage/ProductDetails/ShowConversationModal";
-import { ShowAllReviewsModal } from "@/Components/BuyerPage/ProductDetails/ShowAllReviewsModal";
+import { MobileVariants } from "@/Components/BuyerPage/ProductDetails/MobileVariants";
+import { ReviewModal } from "@/Components/BuyerPage/ProductDetails/ReviewModal";
+import { ZoomModal } from "@/Components/BuyerPage/ProductDetails/ZoomModal";
+import { ConversationModal } from "@/Components/BuyerPage/ProductDetails/ConversationModal";
 import { ProductCarousel } from "@/Components/BuyerPage/ProductDetails/ProductCarousel";
 
-import {
-    AlertMessage,
-    errorModal,
-} from "@/Components/HelperFunction/AlertMessage";
-
 import { QuantitySelector } from "@/Components/BuyerPage/ProductDetails/QuantitySelector";
-import { SaveWishlist } from "@/Components/HelperFunction/SaveWishlist";
 import { MediaThumbnail } from "@/Components/BuyerPage/ProductDetails/MediaThumbnail";
-import { GetSelectedVariant } from "@/Components/HelperFunction/GetSelectedVariant";
 
+// Model
 import { User } from "@/eloquent-types/models";
+
+// Hooks
 import { useWishlist } from "@/Features/ProductDetails/Hooks/useWishlist";
 import { useReview } from "@/Features/ProductDetails/Hooks/useReview";
 import { useRecommendations } from "@/Features/ProductDetails/Hooks/useRecommendations";
-
 import { useCheckout } from "@/Features/ProductDetails/Hooks/useCheckout";
+import { useConversations } from "@/Features/ProductDetails/Hooks/useConversations";
+
+// Helper
 import { CheckoutInfo } from "@/Components/HelperFunction/CheckoutInfo";
+import { VariantCombinations } from "@/Components/HelperFunction/VariantCombinations";
 
 const Alert = ({ type, title, message }) => {
     const styles = {
@@ -93,53 +89,54 @@ const RatingStars = ({ rating, size = 16, showNumber = false, total }) => (
 export default function ProductDetails({ product }) {
     const [activeTab, setActiveTab] = useState("specifications");
     const [selectedImage, setSelectedImage] = useState(
-        product.product_image[0].image_path || "",
+        product.product_image[0].image_path,
     );
     const [quantity, setQuantity] = useState(1);
-    const [selectedVariant, setSelectedVariant] = useState(null);
-    const [showZoomModal, setShowZoomModal] = useState(false);
-    const [showConversationModal, setShowConversationModal] = useState(false);
-    const [initialMessage, setInitialMessage] = useState("");
-    const [isStartingConversation, setIsStartingConversation] = useState(false);
+
+    const [zoomModal, setZoomModal] = useState(false);
+    const [message, setMessage] = useState("");
     const [loadingStates, setLoadingStates] = useState({
         addToCart: false,
         wishlist: false,
         buyNow: false,
     });
+
+    // Variant related variable
+    const [selectedVariant, setSelectedVariant] = useState(null);
     const [variantError, setVariantError] = useState("");
-    const [showMobileVariants, setShowMobileVariants] = useState(false);
-    const [showReviewModal, setShowReviewModal] = useState(false);
-    const [showAllReviewsModal, setShowAllReviewsModal] = useState(false);
-    // const [reviews, setReviews] = useState(() => product.ratings || []);
-    const [allReviews, setAllReviews] = useState([]);
-    const [hasMoreReviews, setHasMoreReviews] = useState(true);
-    const [isLoadingReviews, setIsLoadingReviews] = useState(false);
-    const [currentReviewsPage, setCurrentReviewsPage] = useState(1);
-    const [newReview, setNewReview] = useState({
+    const [mobileVariants, setMobileVariants] = useState(false);
+
+    // Reviews related variable
+    const [reviewModal, setReviewModal] = useState(false);
+    const [latestReview, setLatestReview] = useState({
         rating: 0,
         comment: "",
         images: [],
     });
 
     // wishlist Hooks
-    const { isWishlisted } = useWishlist();
+    const { isWishlisted, addToWishlist } = useWishlist();
 
     // review hooks
     const { loadReview, addReview, reviews } = useReview();
 
     // recommendation hooks
-    const { recommendations } = useRecommendations();
+    const { recommendations, productRecommendation } = useRecommendations();
 
     // checkout hooks
     const { checkout } = useCheckout();
+
+    // conversations hooks
+    const { startConversation, setIsConversation, isConversation } =
+        useConversations();
 
     // User authentication data
     const { auth } = usePage<{ auth: { user: User } }>().props;
 
     // Review am0unt of the product
     const reviewCount = reviews.length;
-    const hasVariants = product?.product_variant.length > 0;
-    const variants = product?.product_variant || [];
+    const hasVariants = product.product_variant.length > 0;
+    const variants = product.product_variant || [];
 
     const averageRating =
         reviews.length > 0
@@ -149,17 +146,10 @@ export default function ProductDetails({ product }) {
 
     const availableStock = selectedVariant
         ? selectedVariant.quantity
-        : product?.product_quantity || 0;
+        : product.product_quantity || 0;
 
+    // Reviews only show the first 3 reviews, others would be hidden
     const filteredReviews = reviews.slice(0, 3);
-
-    // Alert wrapper using SweetAlert2 for consistent styling and behavior across the app
-    const showAlert = AlertMessage;
-
-    // Use the SaveWishlist function directly for adding to cart, as it handles both wishlist and cart logic based on the context
-    const handleAddToCart = async () => {
-        SaveWishlist(product.product_id, selectedVariant, auth, quantity);
-    };
 
     // Parse variant combination helper
     const parseVariantCombination = (variant) => {
@@ -175,32 +165,18 @@ export default function ProductDetails({ product }) {
         return {};
     };
 
-    // ============================================================================
-    // HELPER FUNCTIONS
-    // ============================================================================
-
     const increaseQty = () =>
         setQuantity((prev) => Math.min(prev + 1, availableStock));
     const decreaseQty = () => setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
 
-    const getVariantCombinationText = (variant) => {
-        if (!variant) return "Standard";
-
-        if (variant.variant_key) {
-            return variant.variant_key;
-        }
-
-        // const combination = parseVariantCombination(variant);
-        if (Object.keys(variant).length > 0) {
-            return Object.values(variant).join(" - ");
-        }
-
-        return "Standard";
-    };
-
     // ============================================================================
     // API Calls
     // ============================================================================
+
+    // Func for adding product into the wishlist
+    const addWishlistProduct = async () => {
+        await addToWishlist(auth.user, product.product_id, selectedVariant);
+    };
 
     // Func for user to checkout the product
     const userCheckout = async () => {
@@ -222,12 +198,12 @@ export default function ProductDetails({ product }) {
     // Func for add review for the product
     const submitReview = async (e) => {
         e.preventDefault();
-        if (newReview.rating === 0 || !newReview.comment.trim()) return;
+        if (latestReview.rating === 0 || !latestReview.comment.trim()) return;
 
         const savedReview = await addReview({
             product_id: product.product_id,
-            rating: newReview.rating,
-            comment: newReview.comment,
+            rating: latestReview.rating,
+            comment: latestReview.comment,
         });
 
         console.log(savedReview);
@@ -246,116 +222,16 @@ export default function ProductDetails({ product }) {
         // setShowReviewModal(false);
     };
 
-    const handleVariantSelect = (variant) => {
+    //func for starting the conversations with the seller
+    const conversation = async () => {
+        await startConversation(auth.user, product, message);
+    };
+
+    const variantSelection = (variant) => {
         if (!variant || variant.quantity <= 0) return;
         setSelectedVariant(variant);
         setQuantity(1);
         setVariantError("");
-    };
-
-    // const loadAllReviews = useCallback(
-    //     async (page = 1) => {
-    //         if (isLoadingReviews) return;
-    //         setIsLoadingReviews(true);
-    //         try {
-    //             const response = await axios.get(
-    //                 `/api/product/${product?.product_id}/reviews`,
-    //                 { params: { page, per_page: 10 } },
-    //             );
-    //             const newReviews = response.data.reviews || [];
-    //             setAllReviews((prev) =>
-    //                 page === 1 ? newReviews : [...prev, ...newReviews],
-    //             );
-    //             setHasMoreReviews(
-    //                 response.data.hasMore ||
-    //                     response.data.next_page_url !== null,
-    //             );
-    //             setCurrentReviewsPage(page);
-    //         } catch (error) {
-    //             console.error("Error loading reviews:", error);
-    //             if (page === 1) setAllReviews(reviews);
-    //         } finally {
-    //             setIsLoadingReviews(false);
-    //         }
-    //     },
-    //     [product?.product_id, reviews],
-    // );
-
-    const handleShowAllReviews = () => {
-        setShowAllReviewsModal(true);
-        // if (allReviews.length === 0) loadAllReviews(1);
-    };
-
-    // const loadMoreReviews = () => {
-    //     if (isLoadingReviews || !hasMoreReviews) return;
-    //     loadAllReviews(currentReviewsPage + 1);
-    // };
-
-    const startConversation = async (e) => {
-        e.preventDefault();
-        if (isStartingConversation) return;
-        if (!initialMessage.trim()) {
-            showAlert(
-                "warning",
-                "Message Required",
-                "Please enter a message to start the conversation.",
-                "OK",
-            );
-            return;
-        }
-        if (!auth?.user) {
-            showAlert(
-                "warning",
-                "Login Required",
-                "Please login to chat with the seller",
-                "Login Now",
-            ).then(
-                (result) => result.isConfirmed && router.visit(route("login")),
-            );
-            return;
-        }
-        if (auth?.user?.user_id === product?.seller?.user_id) {
-            showAlert(
-                "info",
-                "Own Product",
-                "This is your own product listing.",
-                "OK",
-            );
-            return;
-        }
-
-        setIsStartingConversation(true);
-        try {
-            await axios.post(
-                "/start-conversation",
-                {
-                    seller_id: product?.seller_id,
-                    product_id: product?.product_id,
-                    message: initialMessage,
-                },
-                { timeout: 10000 },
-            );
-            showAlert(
-                "success",
-                "Conversation Started",
-                "Redirecting to chat...",
-                "OK",
-            ).then(() => {
-                setShowConversationModal(false);
-                setInitialMessage("");
-                router.visit(route("buyer-chat"));
-            });
-        } catch (error) {
-            console.error("Conversation error:", error);
-            showAlert(
-                "error",
-                "Error",
-                "Failed to start conversation. Please try again.",
-                "OK",
-            );
-        } finally {
-            setIsStartingConversation(false);
-        }
     };
 
     // ============================================================================
@@ -366,7 +242,6 @@ export default function ProductDetails({ product }) {
         recommendations(product.product_id);
         productReview(product.product_id);
         isWishlisted(product.product_id);
-        setAllReviews(reviews);
     }, []);
 
     // WebSocket for real-time reviews
@@ -402,10 +277,6 @@ export default function ProductDetails({ product }) {
     //     return () => channel.stopListening(".ReviewsUpdate");
     // }, [product]);
 
-    // ============================================================================
-    // RENDER - EXACT DESIGN FROM IMAGE
-    // ============================================================================
-
     return (
         <div className="min-h-screen bg-gray-50">
             <Navbar />
@@ -417,27 +288,25 @@ export default function ProductDetails({ product }) {
                         {/* Left Column - Images */}
                         <div>
                             {/* Main Image */}
-                            <div className="bg-gray-100 rounded-lg p-8 flex justify-center mb-4 relative">
-                                <img
-                                    src={
-                                        selectedImage
-                                            ? `${import.meta.env.VITE_BASE_URL}${selectedImage}`
-                                            : "/api/placeholder/400/320"
-                                    }
-                                    alt={product?.product_name}
-                                    className="object-contain h-80"
-                                />
-                                <button
-                                    onClick={() => setShowZoomModal(true)}
-                                    className="absolute top-4 right-4 bg-white text-blue-500 p-2 rounded-full shadow-md hover:bg-gray-100"
-                                >
-                                    <Maximize2 size={18} />
-                                </button>
-                            </div>
+                            <img
+                                src={
+                                    selectedImage
+                                        ? `${import.meta.env.VITE_BASE_URL}${selectedImage}`
+                                        : "/api/placeholder/400/320"
+                                }
+                                alt={product.product_name}
+                                className="w-full max-h-[400px] object-cover mb-5"
+                            />
+                            <button
+                                onClick={() => setZoomModal(true)}
+                                className="absolute top-4 right-4 bg-white text-blue-500 p-2 rounded-full shadow-md hover:bg-gray-100"
+                            >
+                                <Maximize2 size={18} />
+                            </button>
 
                             {/* Thumbnails */}
                             <div className="flex space-x-2 overflow-x-auto">
-                                {product?.product_image?.map((img, idx) => (
+                                {product.product_image?.map((img, idx) => (
                                     <MediaThumbnail
                                         key={idx}
                                         src={`${import.meta.env.VITE_BASE_URL}${img.image_path}`}
@@ -464,7 +333,7 @@ export default function ProductDetails({ product }) {
                             )}
 
                             <h1 className="text-2xl font-bold text-gray-800 mb-2">
-                                {product?.product_name}
+                                {product.product_name}
                             </h1>
 
                             {/* Rating */}
@@ -485,14 +354,14 @@ export default function ProductDetails({ product }) {
                                 <span className="text-3xl font-bold text-gray-900">
                                     RM{" "}
                                     {parseFloat(
-                                        product?.product_price || 0,
+                                        product.product_price || 0,
                                     ).toFixed(2)}
                                 </span>
                                 {product?.original_price && (
                                     <span className="ml-3 text-lg text-gray-400 line-through">
                                         RM{" "}
                                         {parseFloat(
-                                            product?.original_price,
+                                            product.original_price,
                                         ).toFixed(2)}
                                     </span>
                                 )}
@@ -507,7 +376,7 @@ export default function ProductDetails({ product }) {
                                         <span className="font-bold text-gray-700">
                                             Product Description:{" "}
                                             <span className="text-sm font-semibold text-gray-500">
-                                                {product?.product_description ||
+                                                {product.product_description ||
                                                     "Premium stability running shoe built with GEL technology and FlyteFoam cushioning for long-distance runs."}
                                             </span>
                                         </span>
@@ -542,7 +411,7 @@ export default function ProductDetails({ product }) {
                                                                     variant.variant_id
                                                                 }
                                                                 onClick={() =>
-                                                                    handleVariantSelect(
+                                                                    variantSelection(
                                                                         variant,
                                                                     )
                                                                 }
@@ -598,7 +467,7 @@ export default function ProductDetails({ product }) {
                                         <div className="lg:hidden mb-6">
                                             <button
                                                 onClick={() =>
-                                                    setShowMobileVariants(true)
+                                                    setMobileVariants(true)
                                                 }
                                                 className="w-full p-4 border-2 border-dashed border-gray-300 rounded-2xl text-left hover:border-emerald-400 transition-all hover:shadow-lg bg-gradient-to-r from-gray-50 to-white"
                                             >
@@ -619,7 +488,7 @@ export default function ProductDetails({ product }) {
                                                             }`}
                                                         >
                                                             {selectedVariant
-                                                                ? getVariantCombinationText(
+                                                                ? VariantCombinations(
                                                                       selectedVariant,
                                                                   )
                                                                 : "No variant selected"}
@@ -649,7 +518,7 @@ export default function ProductDetails({ product }) {
                             {/* Action Buttons */}
                             <div className="flex flex-col md:flex-row gap-3 mb-6">
                                 <button
-                                    onClick={handleAddToCart}
+                                    onClick={addWishlistProduct}
                                     disabled={
                                         loadingStates.addToCart ||
                                         (hasVariants && !selectedVariant)
@@ -962,7 +831,9 @@ export default function ProductDetails({ product }) {
                                 </div>
                             </div>
                             <button
-                                onClick={() => setShowConversationModal(true)}
+                                onClick={() =>
+                                    setIsConversation(!isConversation)
+                                }
                                 className="flex mt-3 xs:w-full md:mt-0 items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors"
                             >
                                 <MessageCircle size={16} />
@@ -1005,7 +876,7 @@ export default function ProductDetails({ product }) {
                         </div>
 
                         <button
-                            onClick={() => setShowReviewModal(true)}
+                            onClick={() => setReviewModal(true)}
                             className="mb-6 text-blue-600 font-medium hover:underline"
                         >
                             Give Review →
@@ -1038,14 +909,6 @@ export default function ProductDetails({ product }) {
                                         </p>
                                     </div>
                                 ))}
-                                {/* {reviewCount > 3 && (
-                                    <button
-                                        onClick={handleShowAllReviews}
-                                        className="text-blue-600 text-sm font-medium hover:underline"
-                                    >
-                                        View all reviews ({reviewCount}) →
-                                    </button>
-                                )} */}
                             </div>
                         ) : (
                             <p className="text-gray-500 text-center py-8">
@@ -1057,10 +920,10 @@ export default function ProductDetails({ product }) {
                 </div>
 
                 {/* Related Products */}
-                {recommendations.length > 0 && (
+                {productRecommendation.length > 0 && (
                     <div className="mt-6">
                         <ProductCarousel
-                            products={recommendations}
+                            products={productRecommendation}
                             title="You Might Also Like"
                         />
                     </div>
@@ -1068,50 +931,41 @@ export default function ProductDetails({ product }) {
             </main>
 
             {/* Modals */}
-            {showMobileVariants && (
-                <MobileVariantsPanel
+            {mobileVariants && (
+                <MobileVariants
                     product={product}
                     selectedVariant={selectedVariant}
-                    setShowMobileVariants={setShowMobileVariants}
-                    handleVariantSelect={handleVariantSelect}
-                    getVariantCombinationText={getVariantCombinationText}
+                    setMobileVariants={setMobileVariants}
+                    variantSelection={variantSelection}
+                    variantCombinations={VariantCombinations}
                 />
             )}
 
-            {/* {showAllReviewsModal && (
-                <ShowAllReviewsModal
-                    allReviews={allReviews}
-                    hasMoreReviews={hasMoreReviews}
-                    isLoadingReviews={isLoadingReviews}
-                    reviewCount={reviewCount}
-                    setShowAllReviewsModal={setShowAllReviewsModal}
-                    loadMoreReviews={loadMoreReviews}
-                />
-            )} */}
-
-            {showReviewModal && (
-                <ShowReviewModal
-                    setShowReviewModal={setShowReviewModal}
+            {reviewModal && (
+                <ReviewModal
+                    setReviewModal={setReviewModal}
                     handleAddReview={submitReview}
-                    setNewReview={setNewReview}
-                    newReview={newReview}
+                    setLatestReview={setLatestReview}
+                    latestReview={latestReview}
                 />
             )}
 
-            {showZoomModal && (
-                <ShowZoomModal
-                    product_info={product}
-                    setShowZoomModal={setShowZoomModal}
+            {/* Enhancement for viewing the product image */}
+            {zoomModal && (
+                <ZoomModal
+                    product={product}
+                    setZoomModal={setZoomModal}
                     selectedImage={selectedImage}
                 />
             )}
 
-            {showConversationModal && (
-                <ShowConversationModal
-                    initialMessage={initialMessage}
-                    setInitialMessage={setInitialMessage}
-                    setShowConversationModal={setShowConversationModal}
-                    startConversation={startConversation}
+            {/* Display conversation modal  */}
+            {isConversation && (
+                <ConversationModal
+                    message={message}
+                    setMessage={setMessage}
+                    setIsConversation={setIsConversation}
+                    startConversation={conversation}
                 />
             )}
 
