@@ -9,10 +9,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-export function ShowConversationModal({
-    setInitialMessage,
-    initialMessage,
-    setShowConversationModal,
+export function ConversationModal({
+    setMessage,
+    message,
+    setIsConversation,
     startConversation,
 }) {
     const [isTyping, setIsTyping] = useState(false);
@@ -25,18 +25,18 @@ export function ShowConversationModal({
     ]);
 
     const handleMessageChange = (e) => {
-        setInitialMessage(e.target.value);
+        setMessage(e.target.value);
         setIsTyping(e.target.value.length > 0);
     };
 
     const handleSuggestedMessage = (message) => {
-        setInitialMessage(message);
+        setMessage(message);
         setIsTyping(true);
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!initialMessage.trim()) return;
+        if (!message.trim()) return;
         await startConversation(e);
     };
 
@@ -53,7 +53,7 @@ export function ShowConversationModal({
                     <div className="relative bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-7">
                         {/* Close button */}
                         <button
-                            onClick={() => setShowConversationModal(false)}
+                            onClick={() => setIsConversation(false)}
                             className="absolute top-4 right-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 transition-colors"
                         >
                             <X size={20} />
@@ -144,25 +144,25 @@ export function ShowConversationModal({
                                 </label>
                                 <div className="relative">
                                     <textarea
-                                        value={initialMessage}
+                                        value={message}
                                         onChange={handleMessageChange}
                                         placeholder="Type your message here... Ask about availability, pricing, shipping, or any other questions."
                                         className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent text-gray-900 placeholder-gray-400 resize-none transition-all min-h-[120px]"
-                                        rows="4"
+                                        rows={4}
                                     />
                                     <div className="absolute bottom-3 right-3 flex items-center gap-2">
                                         {isTyping && (
                                             <Clock className="h-4 w-4 text-gray-400 animate-pulse" />
                                         )}
                                         <span className="text-xs text-gray-400">
-                                            {initialMessage.length}/500
+                                            {message.length}/500
                                         </span>
                                     </div>
                                 </div>
                             </div>
 
                             {/* Requirements */}
-                            {!initialMessage.trim() ? (
+                            {!message.trim() ? (
                                 <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 flex items-start gap-3">
                                     <AlertCircle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
                                     <div className="text-sm text-amber-700">
@@ -182,7 +182,7 @@ export function ShowConversationModal({
                                 <button
                                     type="button"
                                     onClick={() =>
-                                        setShowConversationModal(false)
+                                        setIsConversation(false)
                                     }
                                     className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 font-medium rounded-xl hover:bg-gray-50 transition-colors"
                                 >
@@ -190,7 +190,7 @@ export function ShowConversationModal({
                                 </button>
                                 <button
                                     type="submit"
-                                    disabled={!initialMessage.trim()}
+                                    disabled={!message.trim()}
                                     className="flex-1 px-4 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-medium rounded-xl hover:from-purple-700 hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 group"
                                 >
                                     <Send className="h-4 w-4 group-hover:translate-x-1 transition-transform" />

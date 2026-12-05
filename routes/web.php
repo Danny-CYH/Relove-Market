@@ -27,6 +27,7 @@ Route::get("/relove-market/about-us", [UserController::class, 'aboutus'])->name(
 Route::get("/relove-market/shopping", [UserController::class, 'shopping'])->name("relove-market.shopping");
 Route::get("/relove-market/seller-benefit", [UserController::class, 'sellerBenefit'])->name("relove-market.seller-benefit");
 Route::get("/relove-market/product-details/{productId}", [UserController::class, "productDetails"])->name('relove-market.product-details');
+ Route::get('relove-market/reviews/{product_id}', [ProductManagementController::class, 'loadReview'])->name('relove-market.review.get');
 Route::get('/relove-market/seller-shop', [UserController::class, 'sellerShop'])->name('relove-market.seller-shop');
 
 Route::get('/api/shopping/category-counts', [ProductManagementController::class, 'getCategoryCounts']);
@@ -85,7 +86,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/messages/{conversationId}', [ChatController::class, 'getMessages']);
     Route::post('/send-message', [ChatController::class, 'sendMessage']);
     Route::post('/conversations/{conversationId}/mark-read', [ChatController::class, 'markAsRead']);
-    Route::post('/start-conversation', [ChatController::class, 'startConversation']);
+    Route::post('/start-conversation', [ChatController::class, 'startConversation'])->name("conversations");
 });
 
 require __DIR__ . '/auth.php';

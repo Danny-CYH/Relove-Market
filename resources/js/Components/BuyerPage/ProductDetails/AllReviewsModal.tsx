@@ -1,8 +1,8 @@
 import { X, ThumbsUp, Star } from "lucide-react";
 
-export function ShowAllReviewsModal({
+export function AllReviewsModal({
     reviewCount,
-    setShowAllReviewsModal,
+    setAllReviews,
     allReviews,
     isLoadingReviews,
     hasMoreReviews,
@@ -16,7 +16,7 @@ export function ShowAllReviewsModal({
                         All Reviews ({reviewCount})
                     </h2>
                     <button
-                        onClick={() => setShowAllReviewsModal(false)}
+                        onClick={() => setAllReviews(false)}
                         className="text-gray-500 hover:text-gray-700 p-2 rounded-lg hover:bg-gray-100"
                     >
                         <X size={20} />

@@ -1,13 +1,13 @@
 import { X, Check } from "lucide-react";
 
-export function MobileVariantsPanel({
-    product_info,
+export function MobileVariants({
+    product,
+    setMobileVariants,
     selectedVariant,
-    setShowMobileVariants,
-    handleVariantSelect,
-    getVariantCombinationText,
+    variantSelection,
+    variantCombinations,
 }) {
-    const variants = product_info[0]?.product_variant || [];
+    const variants = product.product_variant || [];
     const hasVariants = variants.length > 0;
 
     return (
@@ -19,7 +19,7 @@ export function MobileVariantsPanel({
                         Select Variant
                     </h2>
                     <button
-                        onClick={() => setShowMobileVariants(false)}
+                        onClick={() => setMobileVariants(false)}
                         className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                     >
                         <X size={20} />
@@ -34,8 +34,8 @@ export function MobileVariantsPanel({
                                 <button
                                     key={variant.variant_id}
                                     onClick={() => {
-                                        handleVariantSelect(variant);
-                                        setShowMobileVariants(false);
+                                        variantSelection(variant);
+                                        setMobileVariants(false);
                                     }}
                                     disabled={variant.quantity <= 0}
                                     className={`w-full p-4 rounded-lg border-2 text-left transition-all ${
@@ -52,9 +52,7 @@ export function MobileVariantsPanel({
                                     <div className="flex items-center justify-between">
                                         <div className="flex-1">
                                             <div className="font-medium text-gray-900">
-                                                {getVariantCombinationText(
-                                                    variant
-                                                )}
+                                                {variantCombinations(variant)}
                                             </div>
                                             <div className="flex justify-between items-center mt-2">
                                                 <span className="text-sm font-semibold text-gray-700">

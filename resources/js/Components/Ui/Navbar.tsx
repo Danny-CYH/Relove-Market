@@ -9,6 +9,8 @@ import {
     FaComment,
 } from "react-icons/fa";
 
+import { route } from "ziggy-js";
+
 import { useState, useEffect } from "react";
 
 import { motion, AnimatePresence } from "framer-motion";
@@ -57,7 +59,7 @@ export default function Navbar() {
                     >
                         <div className="bg-emerald-50 p-2 rounded-lg flex items-center justify-center">
                             <img
-                                src="../relove_market.png"
+                                src="/relove_market.png"
                                 alt="Relove Market Icon"
                                 className="w-7 h-7"
                             />
@@ -152,12 +154,12 @@ export default function Navbar() {
                                                 ? import.meta.env
                                                       .VITE_BASE_URL +
                                                   auth.user.profile_image
-                                                : "../image/user.png"
+                                                : "/image/user.png"
                                         }
                                         alt="Profile"
                                         className="w-10 max-h-10 rounded-full object-cover"
                                         onError={(e) => {
-                                            e.target.src = "../image/user.png";
+                                            e.target.src = "/image/user.png";
                                         }}
                                     />
                                 </button>
@@ -378,7 +380,7 @@ export default function Navbar() {
                                                     ? import.meta.env
                                                           .VITE_BASE_URL +
                                                       auth.user.profile_image
-                                                    : "../image/user.png" // ✅ Direct path to your default image in public folder
+                                                    : "/image/user.png" // ✅ Direct path to your default image in public folder
                                             }
                                             alt={auth.user.name}
                                             className="w-28 max-h-20 rounded-full object-cover border-2 border-green-200"
