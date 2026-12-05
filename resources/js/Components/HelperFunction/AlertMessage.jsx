@@ -1,12 +1,21 @@
 import Swal from "sweetalert2";
 
-export function AlertMessage(icon, title, text, confirmButtonText = "OK") {
+export function AlertMessage(
+    icon = "info",
+    title,
+    text = "",
+    confirmButtonText = "OK",
+    timer,
+    timerProgressBar = false,
+) {
     return Swal.fire({
         icon,
         title,
         text,
         confirmButtonText,
         confirmButtonColor: "#059669",
+        timer,
+        timerProgressBar,
         customClass: {
             popup: "rounded-2xl backdrop-blur-lg bg-white/95",
             confirmButton:
