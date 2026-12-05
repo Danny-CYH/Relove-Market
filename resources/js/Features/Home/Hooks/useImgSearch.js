@@ -21,5 +21,5 @@ export const useImgSearch = () => {
         }
     };
 
-    return { fetchImgSearch, imgResults, isLoading };
+    return { fetchImgSearch, imgResults, isLoading, setIsLoading };
 };
