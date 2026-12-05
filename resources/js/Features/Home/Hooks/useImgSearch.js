@@ -10,8 +10,10 @@ export const useImgSearch = () => {
         formData.append("image", file);
 
         try {
-            const response = await homeServices.imgSearch(FormData);
+            // call API for searching the product via image
+            const response = await homeServices.imgSearch(formData);
 
+            // applied the response to the img results
             setImgResults(response.data || []);
         } catch (error) {
             console.error("Image search failed:", error);
