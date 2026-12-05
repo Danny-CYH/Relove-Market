@@ -31,9 +31,6 @@ import Footer from "@/Components/Ui/Footer";
 import { Button } from "@/Components/Ui/Button";
 import { Modal } from "@/Components/Ui/Modal";
 import { Icon } from "@/Components/Ui/Icon";
-
-// Helper Functions
-import { SaveWishlist } from "@/Components/HelperFunction/SaveWishlist";
 import { SearchablePickerModal } from "@/Components/Ui/SearchablePickerModal";
 import { useFeaturedProducts } from "@/Components/HelperFunction/useFeaturedProducts";
 
