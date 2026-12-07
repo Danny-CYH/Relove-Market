@@ -2,7 +2,6 @@
 export type BtnVariant =
     | "primary"
     | "secondary"
-    | "ghost"
     | "outline"
     | "success"
     | "successSoft"
@@ -21,8 +20,6 @@ export type btnPosition =
     | "left"
     | "center"
     | "right"
-    | "center-block"
-    | "right-block";
 
 /**
  * tailwinds css style for the button
