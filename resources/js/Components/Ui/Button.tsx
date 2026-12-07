@@ -1,67 +1,24 @@
 import React from "react";
+
+// components
 import LoadingSpinner from "./LoadingSpinner";
 import { ButtonProps } from "../ComponentProps/ButtonProps";
 
-const baseClasses =
-    "inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2";
-
-const variantClasses = {
-    primary:
-        "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm hover:shadow-md focus:ring-green-500",
-    secondary:
-        "bg-gray-100 text-gray-700 border border-gray-200 hover:bg-gray-200 focus:ring-gray-300",
-    ghost: "text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus:ring-gray-300",
-    outline:
-        "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 focus:ring-gray-300",
-    success:
-        "bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700 shadow-md hover:shadow-lg focus:ring-green-500",
-    successSoft:
-        "bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 focus:ring-green-300",
-    danger: "bg-red-600 text-white hover:bg-red-700 shadow-sm hover:shadow-md focus:ring-red-500",
-    dangerSoft:
-        "bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 focus:ring-red-400",
-    dangerOutline:
-        "bg-white border border-red-300 text-red-600 hover:bg-red-50 focus:ring-red-400",
-    warningSoft:
-        "bg-yellow-50 text-yellow-800 border border-yellow-200 hover:bg-yellow-100 focus:ring-yellow-400",
-    neutralSoft:
-        "bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100 focus:ring-gray-300",
-    black: "bg-gray-800 text-white hover:bg-gray-900 shadow-sm focus:ring-gray-600",
-};
-
-const sizeClasses = {
-    sm: "px-4 py-2 text-sm rounded-lg",
-    md: "px-5 py-2.5 text-sm rounded-lg",
-    lg: "px-6 py-3 text-base rounded-xl",
-    pill: "px-5 py-2 text-sm rounded-full shadow-sm hover:shadow-md",
-    icon: "p-2.5 rounded-lg",
-    visual: "px-8 py-4 text-base rounded-full shadow-lg hover:shadow-xl",
-};
-
-const fontSizeClasses = {
-    xs: "text-xs",
-    sm: "text-sm",
-    base: "text-base",
-    lg: "text-lg",
-    xl: "text-xl",
-    "2xl": "text-2xl",
-    "3xl": "text-3xl",
-};
-
-const positionClasses = {
-    left: "mr-auto",
-    center: "mx-auto",
-    right: "ml-auto",
-    "center-block": "mx-auto block",
-    "right-block": "ml-auto block",
-};
+// utils
+import {
+    baseClasses,
+    variantClasses,
+    sizeClasses,
+    fontSizeClasses,
+    positionClasses,
+} from "@/Utils/button.config";
 
 const joinClasses = (...classes: (string | false | undefined)[]) =>
     classes.filter(Boolean).join(" ");
 
 export function Button(props: ButtonProps) {
-    const isDisabled = props.disabled || props.isLoading;
-    const btn_text = props.buttonText;
+    const isDisabled = props.disabled;
+    const btn_text = props.btnText;
 
     const renderContent = (text: React.ReactNode) => {
         if (props.isLoading) {
@@ -70,10 +27,8 @@ export function Button(props: ButtonProps) {
                     <span
                         className={joinClasses(props.iconSize, "inline-flex")}
                     >
-                        {props.leftIcon ? (
-                            <span className="animate-spin">
-                                {props.leftIcon}
-                            </span>
+                        {props.icon ? (
+                            <span className="animate-spin">{props.icon}</span>
                         ) : (
                             <LoadingSpinner />
                         )}
@@ -85,12 +40,16 @@ export function Button(props: ButtonProps) {
 
         return (
             <>
-                {props.iconPosition === "left" && props.leftIcon && (
-                    <span className={props.iconSize}>{props.leftIcon}</span>
+                {props.iconPosition === "left" && (
+                    <span className={`${props.iconSize} mr-1`}>
+                        {props.icon}
+                    </span>
                 )}
                 {text}
-                {props.iconPosition === "right" && props.rightIcon && (
-                    <span className={props.iconSize}>{props.rightIcon}</span>
+                {props.iconPosition === "right" && (
+                    <span className={`${props.iconSize} ml-1`}>
+                        {props.icon}
+                    </span>
                 )}
             </>
         );
@@ -98,17 +57,15 @@ export function Button(props: ButtonProps) {
 
     return (
         <button
-            type={props.type}
+            type={props.btnType}
             disabled={isDisabled}
             onClick={props.onClick}
             className={joinClasses(
                 baseClasses,
-                variantClasses[props.variant] || variantClasses.primary,
-                sizeClasses[props.size] || sizeClasses.md,
+                variantClasses[props.btnVariant],
+                sizeClasses[props.btnSize] || sizeClasses.md,
                 fontSizeClasses[props.fontSize] || fontSizeClasses.base,
-                positionClasses[props.position] || positionClasses.left,
-                props.fullWidth && "w-full",
-                isDisabled && "opacity-50 cursor-not-allowed",
+                positionClasses[props.btnPosition] || positionClasses.left,
                 props.className,
             )}
         >
