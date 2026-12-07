@@ -1,5 +1,19 @@
 import React from "react";
 
+export type ButtonVariant =
+    | "primary"
+    | "secondary"
+    | "ghost"
+    | "outline"
+    | "success"
+    | "successSoft"
+    | "danger"
+    | "dangerSoft"
+    | "dangerOutline"
+    | "warningSoft"
+    | "neutralSoft"
+    | "black";
+
 export interface ButtonProps {
     children?: React.ReactNode;
 
@@ -15,19 +29,7 @@ export interface ButtonProps {
     rightIcon?: React.ReactNode;
     size?: "sm" | "md" | "lg" | "pill" | "icon" | "visual";
     type?: "button" | "submit" | "reset";
-    variant?:
-        | "primary"
-        | "secondary"
-        | "ghost"
-        | "outline"
-        | "success"
-        | "successSoft"
-        | "danger"
-        | "dangerSoft"
-        | "dangerOutline"
-        | "warningSoft"
-        | "neutralSoft"
-        | "black";
+    variant?: ButtonVariant;
     position?: "left" | "center" | "right" | "center-block" | "right-block";
     buttonText?: string;
     onClick?: () => void;
