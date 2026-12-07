@@ -57,7 +57,7 @@ class ProductManagementController extends Controller
 
             $searchTerm = $request->get('search', '');
             $categoriesFilter = $request->get('categories', []);
-            $priceRange = $request->get('price_range', [0, 1000]);
+            $priceRange = $request->get('price_range', [0, null]);
             $conditionsFilter = $request->get('conditions', []);
             $sortBy = $request->get('sort_by', 'newest');
 
@@ -112,8 +112,7 @@ class ProductManagementController extends Controller
                     'category_id',
                     'seller_id',
                 ])
-                ->where('product_status', 'available')
-                ->orderBy('featured', 'desc');
+                ->where('product_status', '!=', 'blocked');
 
             if ($searchTerm !== null && trim($searchTerm) !== '') {
                 $query->where('product_name', 'ILIKE', '%' . $searchTerm . '%');
@@ -136,7 +135,6 @@ class ProductManagementController extends Controller
                 if (!empty($categoryIds)) {
                     // Filter by category_id
                     $query->whereIn('category_id', $categoryIds);
-                    $query->orderBy('created_at', 'desc');
                     \Log::info('📊 Products matching category filter: ' . $query->count());
                 } else {
                     \Log::info('❌ No category IDs found for: ' . implode(', ', $categoriesFilter));
@@ -154,8 +152,14 @@ class ProductManagementController extends Controller
                 $minPrice = floatval($priceRange[0]);
                 $maxPrice = floatval($priceRange[1]);
 
-                if ($minPrice >= 0 && $maxPrice > 0 && $minPrice <= $maxPrice) {
-                    $query->whereBetween('product_price', [$minPrice, $maxPrice]);
+                $hasMaxPrice = $priceRange[1] !== null && $priceRange[1] !== '';
+                if ($minPrice >= 0 && (!$hasMaxPrice || $minPrice <= $maxPrice)) {
+                    if ($minPrice > 0) {
+                        $query->where('product_price', '>=', $minPrice);
+                    }
+                    if ($hasMaxPrice) {
+                        $query->where('product_price', '<=', $maxPrice);
+                    }
                 }
             }
 
@@ -168,10 +172,30 @@ class ProductManagementController extends Controller
                 $query->whereIn('product_condition', $conditionsFilter);
             }
 
+            switch ($sortBy) {
+                case 'price-low':
+                    $query->orderBy('product_price', 'asc');
+                    break;
+                case 'price-high':
+                    $query->orderBy('product_price', 'desc');
+                    break;
+                case 'rating':
+                    $query->withAvg('ratings', 'rating')
+                        ->orderByRaw('ratings_avg_rating DESC NULLS LAST');
+                    break;
+                case 'recommended':
+                    $query->orderByDesc('featured')
+                        ->orderByDesc('order_items');
+                    break;
+                case 'newest':
+                default:
+                    $query->orderByDesc('featured');
+                    break;
+            }
+
+            $query->orderByDesc('created_at');
             $list_shoppingItem = $query->paginate(8);
             $list_categoryItem = Category::all();
-
-            $query->orderBy('created_at', 'desc');
 
             \Log::info('📤 SHOPPING API - Sending response:', [
                 'current_page' => $list_shoppingItem->currentPage(),
