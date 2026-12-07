@@ -1,6 +1,6 @@
 import React from "react";
 import LoadingSpinner from "./LoadingSpinner";
-import { ButtonProps } from "../PropsType/ButtonProps";
+import { ButtonProps } from "../ComponentProps/ButtonProps";
 
 const baseClasses =
     "inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2";
