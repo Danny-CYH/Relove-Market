@@ -17,11 +17,11 @@ export interface ModalProps {
     note?: string;
     noteIcon?: ReactElement<ModalIconProps>;
     noteIconColor?: string;
-    primaryLabel?: string;
-    primaryOnClick?: () => void;
+    primaryBtnLbl?: string;
+    primaryBtnClick?: () => void;
     primaryBtnVariant?: ButtonVariant;
-    secondaryLabel?: string;
-    secondaryOnClick?: () => void;
+    secondaryBtnLbl?: string;
+    secondaryBtnClick?: () => void;
     secondaryBtnVariant?: ButtonVariant;
     btnLayout?: "center" | "right";
     btnDirection?: "row" | "col";
