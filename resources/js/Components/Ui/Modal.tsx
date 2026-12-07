@@ -1,72 +1,85 @@
-import { Button } from "@/Components/Ui/Button";
 import React from "react";
 
-export function Modal({
-    isOpen,
-    onClose,
-    icon,
-    title,
-    description,
-    note,
-    noteIcon,
-    primaryLabel,
-    primaryOnClick,
-    secondaryLabel = "",
-    secondaryOnClick = undefined,
-    buttonLayout = "right",
-    buttonDirection = "row",
-    fullWidth = false,
-}) {
+// component
+import { Button } from "@/Components/Ui/Button";
+
+// Component Props
+import type { ModalProps } from "../ComponentProps/ModalProps";
+
+export function Modal(props: ModalProps) {
+    const {
+        isOpen,
+        onClose,
+        icon,
+        iconColor = "#22c55e",
+        title,
+        description,
+        note,
+        noteIcon,
+        noteIconColor = "#3b82f6",
+        primaryBtnLbl,
+        primaryBtnClick,
+        primaryBtnVariant = "success",
+        secondaryBtnLbl = "",
+        secondaryBtnClick,
+        secondaryBtnVariant = "dangerOutline",
+        btnLayout = "right",
+        btnDirection = "row",
+        fullWidth = false,
+    } = props;
+
     if (!isOpen) return null;
 
-    const hasPrimary = !!primaryLabel;
-    const hasSecondary = !!secondaryLabel;
+    const hasPrimary = !!primaryBtnLbl;
+    const hasSecondary = !!secondaryBtnLbl;
     const hasAnyButton = hasPrimary || hasSecondary;
 
-    const handlePrimary = primaryOnClick ?? onClose;
-    const handleSecondary = secondaryOnClick ?? onClose;
+    const handlePrimaryBtn = primaryBtnClick ?? onClose;
+    const handleSecondaryBtn = secondaryBtnClick ?? onClose;
 
-    // 渲染图标
-    const renderTitleIcon = () => {
+    // render modal icon element
+    const modalIconElement = () => {
         if (!icon) return null;
         return React.cloneElement(icon, {
             size: 40,
-            className: "text-green-500",
+            style: { color: iconColor },
         });
     };
 
-    const renderNoteIcon = () => {
+    // render note icon element
+    const noteIconElement = () => {
         if (!noteIcon) return null;
         return React.cloneElement(noteIcon, {
             size: 16,
-            className: "text-blue-500",
+            style: { color: noteIconColor },
         });
     };
 
-    const getButtonJustify = () => {
+    // Call justify class style
+    const justifyClass = () => {
         if (fullWidth) return "flex-col";
-        if (buttonLayout === "center") return "justify-center";
-        if (buttonLayout === "right") return "justify-end";
+        if (btnLayout === "center") return "justify-center";
+        if (btnLayout === "right") return "justify-end";
         return "justify-end";
     };
 
-    // 按钮宽度样式
-    const getButtonWidth = (isSecondary = false) => {
+    // render full width of the button
+    const widthClass = () => {
         if (fullWidth) return "w-full";
         if (hasSecondary && !fullWidth) return "flex-1";
         return "";
     };
 
-    // 按钮方向
-    const getButtonDirection = () => {
-        if (fullWidth || buttonDirection === "col") return "flex-col";
+    // render btn direction either flex col or row
+    const directionClass = () => {
+        if (fullWidth || btnDirection === "col") return "flex-col";
         return "flex-row";
     };
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
             <div className="w-full max-w-xl rounded-2xl bg-white shadow-2xl p-6 relative">
-                {/* 如果没有按钮，显示右上角的 X 关闭按钮 */}
+                {/* if there is a button applied to modal */}
                 {!hasAnyButton && (
                     <button
                         type="button"
@@ -90,63 +103,61 @@ export function Modal({
                     </button>
                 )}
 
-                {/* 图标 */}
+                {/* render modal icon element */}
                 {icon && (
                     <div className="flex justify-center mb-3">
-                        {renderTitleIcon()}
+                        {modalIconElement()}
                     </div>
                 )}
 
-                {/* 标题 */}
+                {/* render modal title */}
                 {title && (
                     <h2 className="text-center text-2xl font-bold text-gray-900">
                         {title}
                     </h2>
                 )}
 
-                {/* 描述 */}
+                {/* render modal description */}
                 {description && (
                     <p className="text-center mt-2 text-md text-gray-600 leading-relaxed">
                         {description}
                     </p>
                 )}
 
-                {/* 小提示 Note */}
+                {/* render note icon element and description */}
                 {note && (
                     <div className="flex items-center justify-center gap-2 mt-3 text-sm text-blue-500 font-bold">
-                        {renderNoteIcon()}
+                        {noteIconElement()}
                         <span>{note}</span>
                     </div>
                 )}
 
-                {/* 按钮区域 */}
+                {/* render any button if button being passed as params*/}
                 {hasAnyButton && (
                     <div
-                        className={`mt-6 flex ${getButtonDirection()} ${getButtonJustify()} gap-3`}
+                        className={`mt-6 flex ${directionClass()} ${justifyClass()} gap-3`}
                     >
-                        {/* 次要按钮 */}
+                        {/* if secondary button applied */}
                         {hasSecondary && (
                             <Button
                                 type="button"
-                                onClick={handleSecondary}
+                                buttonText={secondaryBtnLbl}
+                                onClick={handleSecondaryBtn}
                                 size="sm"
-                                variant="dangerOutline"
-                                className={getButtonWidth(true)}
-                            >
-                                {secondaryLabel}
-                            </Button>
+                                variant={secondaryBtnVariant}
+                                className={widthClass()}
+                            />
                         )}
 
-                        {/* 主要按钮 */}
+                        {/* render primary button */}
                         <Button
                             type="button"
-                            onClick={handlePrimary}
+                            buttonText={primaryBtnLbl}
+                            onClick={handlePrimaryBtn}
                             size="sm"
-                            variant="success"
-                            className={getButtonWidth()}
-                        >
-                            {primaryLabel}
-                        </Button>
+                            variant={primaryBtnVariant}
+                            className={widthClass()}
+                        />
                     </div>
                 )}
             </div>
