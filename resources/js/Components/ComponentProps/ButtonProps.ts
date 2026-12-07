@@ -8,18 +8,17 @@ export interface ButtonProps {
 
     className?: string;
     disabled?: boolean;
-    fullWidth?: boolean;
+    fullWidth: boolean;
     fontSize?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
+    icon: React.ReactNode;
     iconSize?: string;
     iconPosition?: "left" | "right";
-    isLoading?: boolean;
+    isLoading: boolean;
     loadingText?: string;
-    leftIcon?: React.ReactNode;
-    rightIcon?: React.ReactNode;
     btnSize?: btnSize;
-    btnType?: "button" | "submit" | "reset";
-    btnVariant?: BtnVariant;
+    btnType: "button" | "submit" | "reset";
+    btnVariant: BtnVariant;
     btnPosition?: btnPosition;
-    btnText?: string;
-    onClick?: () => void;
+    btnText: string;
+    onClick: () => void;
 }
