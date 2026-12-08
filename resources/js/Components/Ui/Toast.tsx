@@ -1,74 +1,36 @@
 import {
     createContext,
-    useContext,
     useCallback,
-    useState,
+    useContext,
     useEffect,
-    useRef,
     useMemo,
+    useRef,
+    useState,
 } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-    FaCheck,
-    FaExclamation,
-    FaInfo,
-    FaExclamationTriangle,
-    FaTimes,
-} from "react-icons/fa";
+import type { KeyboardEvent, MouseEvent } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { FaTimes } from "react-icons/fa";
 
 import { Icon } from "./Icon";
 
-// Type of toast available
-const toast_type = {
-    info: {
-        icon: FaInfo,
-        borderColor: "border-blue-100",
-        pillBg: "bg-blue-50/60",
-        pillBorder: "border-blue-100/80",
-        iconCircleBg: "bg-blue-400",
-        iconColor: "text-blue-500",
-        textColor: "text-slate-700",
-        progressTrackBg: "#f0f7ff",
-        progressFill: "#60a5fa",
-        role: "status",
-    },
-    success: {
-        icon: FaCheck,
-        borderColor: "border-emerald-100",
-        pillBg: "bg-emerald-50/60",
-        pillBorder: "border-emerald-100/80",
-        iconCircleBg: "bg-emerald-400",
-        iconColor: "text-green-500",
-        textColor: "text-slate-700",
-        progressTrackBg: "#f0fdf4",
-        progressFill: "#34d399",
-        role: "status",
-    },
-    error: {
-        icon: FaExclamation,
-        borderColor: "border-rose-100",
-        pillBg: "bg-rose-50/60",
-        pillBorder: "border-rose-100/80",
-        iconCircleBg: "bg-rose-400",
-        iconColor: "text-red-500",
-        textColor: "text-slate-700",
-        progressTrackBg: "#fff1f2",
-        progressFill: "#fb7185",
-        role: "alert",
-    },
-    warning: {
-        icon: FaExclamationTriangle,
-        borderColor: "border-amber-100",
-        pillBg: "bg-amber-50/60",
-        pillBorder: "border-amber-100/80",
-        iconCircleBg: "bg-amber-400",
-        iconColor: "text-yellow-500",
-        textColor: "text-slate-700",
-        progressTrackBg: "#fffbeb",
-        progressFill: "#fbbf24",
-        role: "alert",
-    },
-};
+// Utils
+import { toastType } from "@/Utils/toast.config";
+
+// Animations
+import { fadeInRight } from "@/Animations/animations";
+
+// Component Props
+import type {
+    ToastActions,
+    ToastProviderProps,
+    ToastProps as ToastItem,
+    ToastType,
+} from "../ComponentProps/ToastProps";
+
+const DEFAULT_TOAST_DURATION = 5000;
+const TOAST_MIN_INTERVAL = 1500;
+
+type ToastComponentProps = ToastItem & { onClose: () => void };
 
 // 🌟 全局 Keyframes 样式注入组件
 const ProgressKeyframes = () => (
@@ -83,10 +45,20 @@ const ProgressKeyframes = () => (
 /**
  * 💡 自定义 Hook：管理可暂停、可固定的倒计时逻辑
  */
-const usePauseableTimer = ({ duration, isPaused, isPinned, onExpire }) => {
+const usePauseableTimer = ({
+    duration,
+    isPaused,
+    isPinned,
+    onExpire,
+}: {
+    duration: number;
+    isPaused: boolean;
+    isPinned: boolean;
+    onExpire: () => void;
+}) => {
     const remainingTimeRef = useRef(duration);
-    const startTimeRef = useRef(Date.now());
-    const timerRef = useRef(null);
+    const startedAtRef = useRef<number | null>(null);
+    const timerRef = useRef<number | null>(null);
     const onExpireRef = useRef(onExpire);
 
     // 随时保持最新的回调函数引用，避免闭包陷阱
@@ -95,40 +67,57 @@ const usePauseableTimer = ({ duration, isPaused, isPinned, onExpire }) => {
     }, [onExpire]);
 
     useEffect(() => {
-        if (!duration || duration <= 0 || isPinned) return;
+        remainingTimeRef.current = duration;
+    }, [duration]);
 
-        if (isPaused) {
-            if (timerRef.current) {
-                clearTimeout(timerRef.current);
-                timerRef.current = null;
-            }
-            const elapsed = Date.now() - startTimeRef.current;
-            remainingTimeRef.current = Math.max(
-                0,
-                remainingTimeRef.current - elapsed,
-            );
-        } else {
-            if (remainingTimeRef.current <= 0) return;
+    useEffect(() => {
+        if (duration <= 0 || isPaused || isPinned) return;
 
-            startTimeRef.current = Date.now();
-            timerRef.current = setTimeout(() => {
-                onExpireRef.current?.();
-            }, remainingTimeRef.current);
-        }
+        startedAtRef.current = Date.now();
+        timerRef.current = window.setTimeout(() => {
+            timerRef.current = null;
+            startedAtRef.current = null;
+            onExpireRef.current();
+        }, remainingTimeRef.current);
 
         return () => {
-            if (timerRef.current) clearTimeout(timerRef.current);
+            if (timerRef.current === null) return;
+
+            window.clearTimeout(timerRef.current);
+            timerRef.current = null;
+
+            if (startedAtRef.current !== null) {
+                const elapsedTime = Date.now() - startedAtRef.current;
+                remainingTimeRef.current = Math.max(
+                    0,
+                    remainingTimeRef.current - elapsedTime,
+                );
+                startedAtRef.current = null;
+            }
         };
     }, [duration, isPaused, isPinned]);
+};
+
+// 优先使用 Web API 生成标准 UUID
+const createToastId = () => {
+    if (typeof crypto !== "undefined" && crypto.randomUUID) {
+        return crypto.randomUUID();
+    }
+
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 };
 
 /**
  * ✅ 2. 单个 Toast 项组件
  */
-export const Toast = ({ message, type, duration, onClose }) => {
-    const config = toast_type[type];
+export const Toast = ({
+    message,
+    type,
+    duration,
+    onClose,
+}: ToastComponentProps) => {
+    const config = toastType[type];
     const ToastIcon = config.icon;
-
     const [isHovered, setIsHovered] = useState(false);
     const [isPinned, setIsPinned] = useState(false);
 
@@ -147,14 +136,19 @@ export const Toast = ({ message, type, duration, onClose }) => {
 
     // 支持键盘 Enter / Space 操作 (a11y)
     const handleKeyDown = useCallback(
-        (e) => {
-            if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                handlePin();
-            }
+        (event: KeyboardEvent<HTMLDivElement>) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+
+            event.preventDefault();
+            handlePin();
         },
         [handlePin],
     );
+
+    const handleCloseClick = (event: MouseEvent<HTMLButtonElement>) => {
+        event.stopPropagation();
+        onClose();
+    };
 
     return (
         <motion.div
@@ -162,23 +156,18 @@ export const Toast = ({ message, type, duration, onClose }) => {
             aria-live={config.role === "alert" ? "assertive" : "polite"}
             tabIndex={0}
             layout="position"
-            initial={{ opacity: 0, x: 60 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 60 }}
-            transition={{
-                type: "spring",
-                stiffness: 150,
-                damping: 28,
-                mass: 0.8,
-            }}
+            variants={fadeInRight}
+            initial="hidden"
+            animate="visible"
+            exit="hidden"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             onClick={handlePin}
             onKeyDown={handleKeyDown}
             className={`
-                relative w-full max-w-sm overflow-hidden 
-                rounded-[22px] bg-white 
-                border ${config.borderColor} 
+                relative w-full max-w-sm overflow-hidden
+                rounded-[22px] bg-white
+                border ${config.borderColor}
                 shadow-md shadow-slate-100/80
                 pointer-events-auto cursor-pointer select-none
                 focus:outline-none focus:ring-2 focus:ring-slate-300
@@ -192,12 +181,14 @@ export const Toast = ({ message, type, duration, onClose }) => {
                 <div className="flex-shrink-0">
                     <div
                         className={`
-                        w-6 h-6 rounded-full p-1
-                        flex items-center justify-center
-                        ${config.iconCircleBg} bg-opacity-20
-                    `}
+                            w-6 h-6 rounded-full p-1
+                            flex items-center justify-center
+                            ${config.iconCircleBg} bg-opacity-20
+                        `}
                     >
-                        <ToastIcon className={`w-4 h-4 ${config.iconColor}`} />
+                        <ToastIcon
+                            className={`w-4 h-4 ${config.iconColor}`}
+                        />
                     </div>
                 </div>
 
@@ -214,10 +205,7 @@ export const Toast = ({ message, type, duration, onClose }) => {
                 <button
                     type="button"
                     aria-label="Close notification"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onClose();
-                    }}
+                    onClick={handleCloseClick}
                     className="flex-shrink-0 p-1 rounded-lg hover:bg-slate-100 active:bg-slate-200 text-slate-400 hover:text-slate-600 transition-colors focus:outline-none focus:ring-1 focus:ring-slate-300"
                 >
                     <Icon icon={FaTimes} className="w-4 h-4" />
@@ -252,77 +240,81 @@ export const Toast = ({ message, type, duration, onClose }) => {
 /**
  * ✅ 3. Toast 容器组件
  */
-export const ToastContainer = ({ toasts, removeToast }) => {
-    return (
-        <>
-            <ProgressKeyframes />
-            <div className="fixed top-20 right-4 z-[9999] flex flex-col gap-3 w-full max-w-sm pointer-events-none p-1">
-                <AnimatePresence mode="popLayout">
-                    {toasts.map((toast) => (
-                        <Toast
-                            key={toast.id}
-                            message={toast.message}
-                            type={toast.type}
-                            duration={toast.duration}
-                            onClose={() => removeToast(toast.id)}
-                        />
-                    ))}
-                </AnimatePresence>
-            </div>
-        </>
-    );
-};
+export const ToastContainer = ({
+    toasts,
+    dismissToast,
+}: {
+    toasts: ToastItem[];
+    dismissToast: (id: string) => void;
+}) => (
+    <>
+        <ProgressKeyframes />
+        <div className="fixed top-20 right-4 z-[9999] flex flex-col gap-3 w-full max-w-sm pointer-events-none p-1">
+            <AnimatePresence mode="popLayout">
+                {toasts.map((toast) => (
+                    <Toast
+                        key={toast.id}
+                        {...toast}
+                        onClose={() => dismissToast(toast.id)}
+                    />
+                ))}
+            </AnimatePresence>
+        </div>
+    </>
+);
 
 /**
  * ✅ 4. Context & Provider 模块封装
  */
-const ToastContext = createContext(null);
+const ToastContext = createContext<ToastActions | null>(null);
 
 export const useToast = () => {
     const context = useContext(ToastContext);
     if (!context) {
         throw new Error("useToast must be used within a ToastProvider");
     }
+
     return context;
 };
 
-export const ToastProvider = ({ children }) => {
-    const [toasts, setToasts] = useState([]);
+export const ToastProvider = ({ children }: ToastProviderProps) => {
+    const [toasts, setToasts] = useState<ToastItem[]>([]);
     const lastToastTimeRef = useRef(0);
 
-    const removeToast = useCallback((id) => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
+    const dismissToast = useCallback((id: string) => {
+        setToasts((currentToasts) =>
+            currentToasts.filter((toast) => toast.id !== id),
+        );
     }, []);
 
-    const showToast = useCallback((message, type, duration = 5000) => {
-        const now = Date.now();
-        const gapTime = 1500;
+    const showToast = useCallback(
+        (
+            message: string,
+            type: ToastType,
+            duration = DEFAULT_TOAST_DURATION,
+        ) => {
+            const now = Date.now();
+            if (now - lastToastTimeRef.current < TOAST_MIN_INTERVAL) return;
 
-        if (now - lastToastTimeRef.current < gapTime) {
-            return;
-        }
-
-        lastToastTimeRef.current = now;
-
-        // 优先使用 Web API 生成标准 UUID
-        const id =
-            typeof crypto !== "undefined" && crypto.randomUUID
-                ? crypto.randomUUID()
-                : `${now}-${Math.random().toString(36).substring(2, 9)}`;
-
-        setToasts((prev) => [...prev, { id, message, type, duration }]);
-    }, []);
+            lastToastTimeRef.current = now;
+            setToasts((currentToasts) => [
+                ...currentToasts,
+                { id: createToastId(), message, type, duration },
+            ]);
+        },
+        [],
+    );
 
     // 使用 useMemo 记忆 context 对象，防止不必要的子组件重渲染
     const contextValue = useMemo(
-        () => ({ showToast, removeToast }),
-        [showToast, removeToast],
+        () => ({ showToast, dismissToast }),
+        [showToast, dismissToast],
     );
 
     return (
         <ToastContext.Provider value={contextValue}>
             {children}
-            <ToastContainer toasts={toasts} removeToast={removeToast} />
+            <ToastContainer toasts={toasts} dismissToast={dismissToast} />
         </ToastContext.Provider>
     );
 };
